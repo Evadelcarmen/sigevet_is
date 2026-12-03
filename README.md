@@ -14,8 +14,15 @@ Arquitectura en capas (Presentación, Lógica, Datos).
 1. Instalar Node.js 22 o superior.
 2. `npm install`
 3. Copiar `.env.example` a `.env` y llenar los datos.
-4. Importar `database/schema.sql` y `database/seed.sql` en la base.
-5. `npm run dev`
+4. Cargar la base: `npm run bd:cargar` (esquema + datos iniciales).
+5. `npm run dev` y abrir http://localhost:3000/salud
+
+## Scripts
+- `npm run bd:cargar`     carga schema.sql y seed.sql (se puede repetir sin riesgo)
+- `npm run bd:respaldo`   respaldo comprimido de la base en `respaldos/`
+- `npm run bd:restaurar`  restaura un respaldo (ver docs/despliegue-alwaysdata.md)
+
+Despliegue: ver `docs/despliegue-alwaysdata.md`.
 
 ## Reglas del equipo
 - Nunca subir `.env` ni contraseñas.
