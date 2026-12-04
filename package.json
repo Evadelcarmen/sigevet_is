@@ -11,7 +11,9 @@
     "bd:respaldo": "node scripts/respaldo.js",
     "bd:restaurar": "node scripts/restaurar.js"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",
@@ -21,8 +23,8 @@
     "express-validator": "^7.2.1",
     "helmet": "^8.0.0",
     "mysql2": "^3.11.5",
-    "node-cron": "^3.0.3",
-    "nodemailer": "^6.9.16"
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "jest": "^29.7.0",
