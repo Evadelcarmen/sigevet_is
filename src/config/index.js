@@ -27,6 +27,8 @@ const config = {
   ip: process.env.IP || '0.0.0.0',
   puerto: entero('PORT', 3000),
   forzarHttps: process.env.FORZAR_HTTPS === 'true',
+  // URL publica del sitio, para armar los enlaces de los correos (recuperacion de contrasena)
+  urlBase: (process.env.APP_URL || `http://localhost:${entero('PORT', 3000)}`).replace(/\/+$/, ''),
 
   bd: {
     host: requerida('DB_HOST'),

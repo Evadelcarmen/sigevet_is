@@ -7,3 +7,11 @@ INSERT IGNORE INTO Rol (nombre, descripcion) VALUES
  ('Asistente veterinario',    'Consulta de la agenda diaria'),
  ('Administrador del sistema','Cuentas, turnos, catálogos y bitácora'),
  ('Propietario',              'Portal: sus mascotas y sus citas');
+
+-- Categorias iniciales de servicio (Servicio.idCategoria es obligatorio).
+INSERT IGNORE INTO Categoria_Servicio (NombreCategoria, Descripcion) VALUES
+ ('Consulta General', 'Evaluación física integral'),
+ ('Vacunación',       'Aplicación de vacunas y refuerzos'),
+ ('Cirugía',          'Procedimientos quirúrgicos'),
+ ('Estudios',         'Laboratorio e imagenología'),
+ ('Estética',         'Baño y cuidados de higiene');

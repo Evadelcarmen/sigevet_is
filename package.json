@@ -11,9 +11,7 @@
     "bd:respaldo": "node scripts/respaldo.js",
     "bd:restaurar": "node scripts/restaurar.js"
   },
-  "engines": {
-    "node": ">=22"
-  },
+  "engines": { "node": ">=22" },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",

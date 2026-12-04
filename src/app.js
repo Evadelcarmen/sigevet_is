@@ -5,6 +5,8 @@ const express = require('express');
 const helmet = require('helmet');
 const session = require('express-session');
 const config = require('./config');
+const { csrf } = require('./presentacion/middleware/csrf');
+const { mostrarError } = require('./presentacion/middleware/vistas');
 
 function crearApp() {
   const app = express();
@@ -61,10 +63,13 @@ function crearApp() {
     },
   }));
 
+  // RNF-15: token CSRF en todos los formularios POST (ver middleware/csrf.js)
+  app.use(csrf);
   app.use((req, res, siguiente) => {
-    res.locals.usuario = req.session ? req.session.usuario : null;
+    res.locals.usuario = req.session ? req.session.usuario || null : null;
     siguiente();
   });
+
   app.use('/', require('./presentacion/rutas'));
 
   // 404
@@ -76,8 +81,11 @@ function crearApp() {
   // y al usuario solo se le muestra un mensaje general.
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, siguiente) => {
+    if (err.status === 403) { // token CSRF invalido o vencido
+      return mostrarError(res, siguiente, 403, 'Solicitud no válida', 'La página expiró. Recárguela e intente de nuevo.');
+    }
     console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`, err);
-    res.status(500).send('Ocurrió un error en el sistema. Intente de nuevo más tarde.');
+    return res.status(500).send('Ocurrió un error en el sistema. Intente de nuevo más tarde.');
   });
 
   return app;

@@ -94,21 +94,24 @@ CREATE TABLE IF NOT EXISTS Turno_del_Veterinario (
   CONSTRAINT fk_turno_vet FOREIGN KEY (idVeterinario) REFERENCES Veterinario (idVeterinario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS Servicio (
-  idServicio       INT(11)      NOT NULL AUTO_INCREMENT,
-  Nombre           VARCHAR(100) NOT NULL,
-  Descripcion      TEXT         NULL,
-  DuracionEstimada INT(11)      NOT NULL,   -- minutos, debe ser > 0 (se valida en la aplicacion)
-  Activo           BOOLEAN      NOT NULL DEFAULT TRUE,
-  PRIMARY KEY (idServicio)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE IF NOT EXISTS Categoria_Servicio (
   idCategoria     INT(11)      NOT NULL AUTO_INCREMENT,
   NombreCategoria VARCHAR(50)  NOT NULL,
   Descripcion     VARCHAR(200) NULL,
   PRIMARY KEY (idCategoria),
   UNIQUE KEY uq_categoria_nombre (NombreCategoria)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS Servicio (
+  idServicio       INT(11)      NOT NULL AUTO_INCREMENT,
+  idCategoria      INT(11)      NOT NULL,
+  Nombre           VARCHAR(100) NOT NULL,
+  Descripcion      TEXT         NULL,
+  DuracionEstimada INT(11)      NOT NULL,   -- minutos, debe ser > 0 (se valida en la aplicacion)
+  Activo           BOOLEAN      NOT NULL DEFAULT TRUE,
+  PRIMARY KEY (idServicio),
+  KEY ix_servicio_categoria (idCategoria),
+  CONSTRAINT fk_servicio_categoria FOREIGN KEY (idCategoria) REFERENCES Categoria_Servicio (idCategoria)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS Cita (
@@ -144,6 +147,7 @@ CREATE TABLE IF NOT EXISTS Consulta (
   Diagnostico          TEXT         NULL,
   Tratamiento          TEXT         NULL,
   Recomendaciones      TEXT         NULL,
+  Observaciones        TEXT         NULL,	
   FechaSugeridaRevision DATE        NULL,
   PRIMARY KEY (idConsulta),
   KEY ix_consulta_exp (idExpediente, FechaHora),

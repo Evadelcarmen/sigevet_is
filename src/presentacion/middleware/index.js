@@ -1,78 +1,81 @@
 'use strict';
+// Patron Interceptor: toda peticion pasa por estas funciones ANTES de llegar al controlador.
 const { validationResult } = require('express-validator');
-const { pool } = require('../../datos/conexion');
+const seguridad = require('../../logica/seguridad/seguridadServicio');
+const bitacora = require('../../logica/seguridad/bitacoraServicio');
+const { renderizar, mostrarError } = require('./vistas');
+const MENSAJES = require('../../config/mensajes');
+const { ROLES } = require('../../config/roles');
 
-// 1. Verifica sesión activa en el servidor
+// Campos que nunca se devuelven a la vista cuando hay un error (las contraseñas no se reenvian).
+const CAMPOS_SECRETOS = ['contrasena', 'confirmar', 'nuevaContrasena', 'confirmarContrasena', '_csrf'];
+
+function registrarDenegado(req, detalle) {
+  const u = req.session && req.session.usuario;
+  if (!u) return Promise.resolve();
+  return bitacora.registrarSinFallar({
+    idUsuario: u.idUsuario,
+    tipoEvento: bitacora.EVENTO.ACCESO_DENEGADO,
+    entidadAfectada: 'Ruta',
+    descripcion: `${detalle}: ${req.method} ${String(req.originalUrl).slice(0, 150)} (rol ${u.rol})`,
+  });
+}
+
+// 1. Sesion activa (RNF-09)
 function requerirSesion(req, res, next) {
-  if (!req.session || !req.session.usuario) {
-    return res.status(401).redirect('/iniciar-sesion');
-  }
+  if (!req.session || !req.session.usuario) return res.redirect('/iniciar-sesion');
   res.locals.usuario = req.session.usuario;
   next();
 }
 
-// 2. Verifica permisos por rol en el servidor (RNF-10)
+// 2. Rol permitido, validado en el servidor (RNF-10). Usar las constantes de config/roles.js:
+//    requerirRol(ROLES.DIRECTOR, ROLES.ADMINISTRADOR)
 function requerirRol(...rolesPermitidos) {
-  return (req, res, next) => {
-    const usuario = req.session && req.session.usuario;
-    if (!usuario) return res.status(401).redirect('/iniciar-sesion');
-
-    if (!rolesPermitidos.includes(usuario.rol)) {
-      return res.status(403).render('parciales/error', {
-        titulo: 'Acceso denegado',
-        mensaje: 'No tienes permisos para acceder a esta sección.',
-      });
+  const validos = new Set(Object.values(ROLES));
+  rolesPermitidos.forEach((r) => {
+    if (!validos.has(r)) throw new Error(`Rol desconocido en requerirRol: "${r}". Usa ROLES de config/roles.js`);
+  });
+  return async (req, res, next) => {
+    const u = req.session && req.session.usuario;
+    if (!u) return res.redirect('/iniciar-sesion');
+    if (!rolesPermitidos.includes(u.rol)) {
+      await registrarDenegado(req, 'Rol sin permiso');
+      return mostrarError(res, next, 403, 'Acceso denegado', MENSAJES.ACCESO_DENEGADO);
     }
     next();
   };
 }
 
-// 3. Verifica titularidad del Propietario (RNF-11: solo ve sus mascotas/citas)
-function requerirDuenoPaciente(paramId = 'idPaciente') {
+// 3. Titularidad (RNF-11): un Propietario solo accede a sus mascotas y citas. El personal interno pasa.
+function crearVerificadorDueno(nombreParametro, consulta) {
   return async (req, res, next) => {
     try {
-      const usuario = req.session.usuario;
-      if (usuario.rol !== 'Propietario') return next(); // Personal interno pasa
+      const u = req.session && req.session.usuario;
+      if (!u) return res.redirect('/iniciar-sesion');
+      if (u.rol !== ROLES.PROPIETARIO) return next();
 
-      const idPaciente = req.params[paramId] || req.body[paramId];
-      const [filas] = await pool.query(
-        `SELECT p.idPaciente
-         FROM Paciente p
-         INNER JOIN Propietario pr ON p.idPropietario = pr.idPropietario
-         WHERE p.idPaciente = :idPaciente AND pr.idUsuario = :idUsuario`,
-        { idPaciente, idUsuario: usuario.idUsuario }
-      );
-
-      if (filas.length === 0) {
-        return res.status(403).render('parciales/error', {
-          titulo: 'Acceso no autorizado',
-          mensaje: 'No se encontró el paciente o no pertenece a tu cuenta.',
-        });
+      const bruto = (req.params && req.params[nombreParametro]) || (req.body && req.body[nombreParametro]);
+      const id = Number(bruto);
+      if (!Number.isInteger(id) || id <= 0 || !(await consulta(u.idUsuario, id))) {
+        await registrarDenegado(req, 'Recurso ajeno');
+        return mostrarError(res, next, 403, 'Acceso denegado', MENSAJES.ACCESO_DENEGADO);
       }
       next();
-    } catch (err) {
-      next(err);
-    }
+    } catch (err) { next(err); }
   };
 }
+const requerirDuenoPaciente = (param = 'idPaciente') => crearVerificadorDueno(param, seguridad.esDuenoDePaciente);
+const requerirDuenoCita = (param = 'idCita') => crearVerificadorDueno(param, seguridad.esDuenoDeCita);
 
-// 4. Valida entradas con express-validator (RNF-27)
+// 4. Validacion con express-validator (RNF-27). Devuelve los errores a la vista sin reenviar contraseñas.
 function validarCampos(vistaError) {
   return (req, res, next) => {
     const errores = validationResult(req);
-    if (!errores.isEmpty()) {
-      return res.status(400).render(vistaError, {
-        errores: errores.array(),
-        datos: req.body,
-      });
-    }
-    next();
+    if (errores.isEmpty()) return next();
+    const datos = { ...req.body };
+    CAMPOS_SECRETOS.forEach((c) => delete datos[c]);
+    return renderizar(res, next, vistaError, { errores: errores.array(), datos, aviso: null }, 400);
   };
 }
 
-module.exports = {
-  requerirSesion,
-  requerirRol,
-  requerirDuenoPaciente,
-  validarCampos,
-};
+module.exports = { requerirSesion, requerirRol, requerirDuenoPaciente, requerirDuenoCita, validarCampos };

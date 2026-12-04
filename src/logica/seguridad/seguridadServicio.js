@@ -1,54 +1,100 @@
 'use strict';
 const bcrypt = require('bcryptjs');
-const { pool } = require('../../datos/conexion');
+const usuarios = require('../../datos/repositorios/usuarioRepositorio');
+const titularidad = require('../../datos/repositorios/titularidadRepositorio');
+const bitacora = require('./bitacoraServicio');
 
 const COSTO_HASH = 10;
+const LONGITUD_MINIMA = 8;            // RNF-07
+const INTENTOS_MAXIMOS = 5;           // RNF-08
+const BLOQUEO_MS = 15 * 60 * 1000;    // RNF-08
 
-async function cifrarContrasena(textoPlano) {
-  return bcrypt.hash(textoPlano, COSTO_HASH);
+// Hash de relleno: se compara aunque el correo no exista, para que el tiempo de respuesta no delate
+// si la cuenta existe (RNF-07: los errores no revelan si el correo existe).
+const HASH_RELLENO = bcrypt.hashSync('relleno-sin-uso', COSTO_HASH);
+
+async function cifrarContrasena(textoPlano) { return bcrypt.hash(textoPlano, COSTO_HASH); }
+async function verificarContrasena(textoPlano, hash) { return bcrypt.compare(textoPlano, hash); }
+function contrasenaValida(texto) { return typeof texto === 'string' && texto.length >= LONGITUD_MINIMA; }
+
+// --- Bloqueo por intentos fallidos (RNF-08) ---
+// Se guarda en memoria porque el diseno de la BD no tiene campos para esto; se pierde al reiniciar.
+// Se cuenta por correo escrito (exista o no) para no revelar que cuentas existen.
+const intentos = new Map(); // correo -> { fallos, bloqueadoHasta }
+
+function estaBloqueado(correo, ahora = Date.now()) {
+  const r = intentos.get(correo);
+  if (!r || !r.bloqueadoHasta) return false;
+  if (r.bloqueadoHasta > ahora) return true;
+  intentos.delete(correo); // el bloqueo ya vencio: se desbloquea solo
+  return false;
 }
 
-async function verificarContrasena(textoPlano, hashGuardado) {
-  return bcrypt.compare(textoPlano, hashGuardado);
+function registrarFallo(correo, ahora = Date.now()) {
+  const r = intentos.get(correo) || { fallos: 0, bloqueadoHasta: 0 };
+  r.fallos += 1;
+  let bloqueoNuevo = false;
+  if (r.fallos >= INTENTOS_MAXIMOS) { r.bloqueadoHasta = ahora + BLOQUEO_MS; r.fallos = 0; bloqueoNuevo = true; }
+  intentos.set(correo, r);
+  if (intentos.size > 5000) { // evita crecer sin limite
+    for (const [k, v] of intentos) if (!v.bloqueadoHasta || v.bloqueadoHasta < ahora) intentos.delete(k);
+  }
+  return bloqueoNuevo;
 }
 
-// Inserta evento inmutable en Bitacora_de_Auditoria (acepta cx si va dentro de unidadDeTrabajo)
-async function registrarBitacora({ idUsuario, tipoEvento, entidadAfectada, descripcion }, cx = pool) {
-  await cx.execute(
-    `INSERT INTO Bitacora_de_Auditoria (idUsuario, FechaHora, TipoEvento, EntidadAfectada, Descripcion)
-     VALUES (:idUsuario, NOW(), :tipoEvento, :entidadAfectada, :descripcion)`,
-    { idUsuario, tipoEvento, entidadAfectada, descripcion }
-  );
+function reiniciarIntentos() { intentos.clear(); } // para pruebas
+
+/**
+ * Inicio de sesion. Devuelve { ok:true, usuario } o { ok:false, motivo }
+ * con motivo = 'credenciales' | 'inactiva' | 'bloqueada'.
+ */
+async function autenticar(correo, contrasenaPlana) {
+  if (estaBloqueado(correo)) return { ok: false, motivo: 'bloqueada' }; // rechaza incluso con la contraseña correcta
+
+  const u = await usuarios.buscarPorCorreo(correo);
+  const valida = await verificarContrasena(contrasenaPlana, u ? u.contrasena : HASH_RELLENO);
+
+  if (!u || !valida) {
+    const bloqueoNuevo = registrarFallo(correo);
+    if (u) { // la bitacora exige un usuario existente (idUsuario NOT NULL)
+      await bitacora.registrarSinFallar({
+        idUsuario: u.idUsuario, tipoEvento: bitacora.EVENTO.INTENTO_FALLIDO,
+        entidadAfectada: 'Usuario', descripcion: 'Contraseña incorrecta en el inicio de sesión',
+      });
+      if (bloqueoNuevo) {
+        await bitacora.registrarSinFallar({
+          idUsuario: u.idUsuario, tipoEvento: bitacora.EVENTO.CUENTA_BLOQUEADA,
+          entidadAfectada: 'Usuario', descripcion: 'Cuenta bloqueada 15 minutos tras 5 intentos fallidos',
+        });
+      }
+    } else {
+      console.warn(`[Seguridad] Intento de acceso con correo desconocido: ${correo}`);
+    }
+    return { ok: false, motivo: bloqueoNuevo ? 'bloqueada' : 'credenciales' };
+  }
+
+  // Contraseña correcta: solo aqui se informa que la cuenta esta inactiva.
+  if (!u.Estado) {
+    await bitacora.registrarSinFallar({
+      idUsuario: u.idUsuario, tipoEvento: bitacora.EVENTO.ACCESO_DENEGADO,
+      entidadAfectada: 'Usuario', descripcion: 'Intento de acceso con cuenta inactiva',
+    });
+    return { ok: false, motivo: 'inactiva' };
+  }
+
+  intentos.delete(correo);
+  return { ok: true, usuario: { idUsuario: u.idUsuario, correo: u.correo, nombre: u.nombrecompleto, rol: u.rol } };
 }
 
-// Busca un usuario activo con su rol para iniciar sesión
-async function autenticarUsuario(correo, contrasenaPlana) {
-  const [filas] = await pool.query(
-    `SELECT u.idUsuario, u.correo, u.nombrecompleto, u.contrasena, u.Estado, r.nombre AS rol
-     FROM Usuario u
-     INNER JOIN Rol r ON u.idRol = r.idRol
-     WHERE u.correo = :correo
-     LIMIT 1`,
-    { correo }
-  );
-
-  if (filas.length === 0 || !filas[0].Estado) return null;
-
-  const usuario = filas[0];
-  const valida = await verificarContrasena(contrasenaPlana, usuario.contrasena);
-  if (!valida) return null;
-
-  return {
-    idUsuario: usuario.idUsuario,
-    correo: usuario.correo,
-    nombre: usuario.nombrecompleto,
-    rol: usuario.rol,
-  };
-}
+// --- Titularidad (RNF-11) ---
+const esDuenoDePaciente = (idUsuario, idPaciente) => titularidad.esDuenoDePaciente(idUsuario, idPaciente);
+const esDuenoDeCita = (idUsuario, idCita) => titularidad.esDuenoDeCita(idUsuario, idCita);
 
 module.exports = {
-  cifrarContrasena,
-  verificarContrasena,
-  registrarBitacora,
-  autenticarUsuario,
+  LONGITUD_MINIMA, INTENTOS_MAXIMOS, BLOQUEO_MS,
+  cifrarContrasena, verificarContrasena, contrasenaValida,
+  autenticar, estaBloqueado, registrarFallo, reiniciarIntentos,
+  esDuenoDePaciente, esDuenoDeCita,
+  // compatibilidad con el codigo anterior
+  registrarBitacora: bitacora.registrar,
 };
