@@ -147,7 +147,6 @@ CREATE TABLE IF NOT EXISTS Consulta (
   Diagnostico          TEXT         NULL,
   Tratamiento          TEXT         NULL,
   Recomendaciones      TEXT         NULL,
-  Observaciones        TEXT         NULL,	
   FechaSugeridaRevision DATE        NULL,
   PRIMARY KEY (idConsulta),
   KEY ix_consulta_exp (idExpediente, FechaHora),
