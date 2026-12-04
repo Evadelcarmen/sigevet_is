@@ -61,6 +61,10 @@ function crearApp() {
     },
   }));
 
+  app.use((req, res, siguiente) => {
+    res.locals.usuario = req.session ? req.session.usuario : null;
+    siguiente();
+  });
   app.use('/', require('./presentacion/rutas'));
 
   // 404
