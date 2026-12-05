@@ -21,9 +21,11 @@ function registrarDenegado(req, detalle) {
   });
 }
 
-// 1. Sesion activa (RNF-09)
+// 1. Sesion activa (RNF-09). Si la cuenta tiene contraseña temporal (RNF-07), no deja pasar a ninguna
+//    seccion hasta que la persona la cambie en /cambiar-contrasena.
 function requerirSesion(req, res, next) {
   if (!req.session || !req.session.usuario) return res.redirect('/iniciar-sesion');
+  if (req.session.cambioObligatorio) return res.redirect('/cambiar-contrasena');
   res.locals.usuario = req.session.usuario;
   next();
 }
@@ -38,6 +40,7 @@ function requerirRol(...rolesPermitidos) {
   return async (req, res, next) => {
     const u = req.session && req.session.usuario;
     if (!u) return res.redirect('/iniciar-sesion');
+    if (req.session.cambioObligatorio) return res.redirect('/cambiar-contrasena');
     if (!rolesPermitidos.includes(u.rol)) {
       await registrarDenegado(req, 'Rol sin permiso');
       return mostrarError(res, next, 403, 'Acceso denegado', MENSAJES.ACCESO_DENEGADO);

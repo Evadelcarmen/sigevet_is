@@ -36,4 +36,14 @@ async function tiposDeEvento() {
   return filas.map((f) => f.TipoEvento);
 }
 
-module.exports = { insertar, listar, tiposDeEvento };
+// Ultimo evento de una lista de tipos para un usuario (usa el indice idUsuario + FechaHora).
+async function ultimoEventoDe(idUsuario, tipos, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT TipoEvento FROM Bitacora_de_Auditoria
+      WHERE idUsuario = :idUsuario AND TipoEvento IN (:tipos)
+      ORDER BY FechaHora DESC, idEvento DESC LIMIT 1`,
+    { idUsuario, tipos });
+  return filas[0] ? filas[0].TipoEvento : null;
+}
+
+module.exports = { insertar, listar, tiposDeEvento, ultimoEventoDe };

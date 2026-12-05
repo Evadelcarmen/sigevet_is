@@ -31,6 +31,21 @@ describe('requerirSesion', () => {
   });
 });
 
+describe('contraseña temporal pendiente (RNF-07)', () => {
+  test('requerirSesion manda a /cambiar-contrasena y no deja pasar', () => {
+    const r = res(); const next = jest.fn();
+    mw.requerirSesion(conRol(ROLES.MEDICO, { session: { usuario: { idUsuario: 3, rol: ROLES.MEDICO }, cambioObligatorio: true } }), r, next);
+    expect(r.redirect).toHaveBeenCalledWith('/cambiar-contrasena');
+    expect(next).not.toHaveBeenCalled();
+  });
+  test('requerirRol tambien lo respeta, aunque el rol sea el correcto', async () => {
+    const r = res(); const next = jest.fn();
+    await mw.requerirRol(ROLES.MEDICO)(conRol(ROLES.MEDICO, { session: { usuario: { idUsuario: 3, rol: ROLES.MEDICO }, cambioObligatorio: true } }), r, next);
+    expect(r.redirect).toHaveBeenCalledWith('/cambiar-contrasena');
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
 describe('requerirRol', () => {
   test('rechaza nombres de rol que no existen en la BD', () => {
     expect(() => mw.requerirRol('Director')).toThrow(/Rol desconocido/);

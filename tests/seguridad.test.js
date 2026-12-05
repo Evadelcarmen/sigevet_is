@@ -2,7 +2,7 @@
 // RNF-07 (mensajes sin revelar cuentas), RNF-08 (bloqueo 5 intentos / 15 min).
 jest.mock('../src/datos/repositorios/usuarioRepositorio', () => ({ buscarPorCorreo: jest.fn(), buscarPorId: jest.fn(), actualizarContrasena: jest.fn() }));
 jest.mock('../src/datos/repositorios/titularidadRepositorio', () => ({ esDuenoDePaciente: jest.fn(), esDuenoDeCita: jest.fn() }));
-jest.mock('../src/datos/repositorios/bitacoraRepositorio', () => ({ insertar: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('../src/datos/repositorios/bitacoraRepositorio', () => ({ insertar: jest.fn().mockResolvedValue(undefined), ultimoEventoDe: jest.fn().mockResolvedValue(null) }));
 
 const usuarios = require('../src/datos/repositorios/usuarioRepositorio');
 const bitacoraRepo = require('../src/datos/repositorios/bitacoraRepositorio');
@@ -15,7 +15,7 @@ const usuarioBD = (extra = {}) => ({ idUsuario: 7, correo: CORREO, nombrecomplet
 const tiposRegistrados = () => bitacoraRepo.insertar.mock.calls.map((c) => c[0].tipoEvento);
 
 beforeAll(async () => { hash = await seguridad.cifrarContrasena(CLAVE); });
-beforeEach(() => { seguridad.reiniciarIntentos(); usuarios.buscarPorCorreo.mockResolvedValue(usuarioBD()); });
+beforeEach(() => { seguridad.reiniciarIntentos(); usuarios.buscarPorCorreo.mockResolvedValue(usuarioBD()); bitacoraRepo.ultimoEventoDe.mockResolvedValue(null); });
 
 describe('contraseñas', () => {
   test('exige minimo 8 caracteres (RNF-07)', () => {
@@ -105,5 +105,38 @@ describe('bloqueo por intentos fallidos (RNF-08)', () => {
     for (let i = 0; i < 5; i += 1) await seguridad.autenticar(CORREO, 'incorrecta1');
     usuarios.buscarPorCorreo.mockResolvedValue(usuarioBD({ idUsuario: 8, correo: 'luis@correo.com' }));
     expect((await seguridad.autenticar('luis@correo.com', CLAVE)).ok).toBe(true);
+  });
+});
+
+describe('contraseña temporal (RNF-07)', () => {
+  test('una cuenta normal no tiene que cambiar su contraseña', async () => {
+    expect((await seguridad.autenticar(CORREO, CLAVE)).cambioObligatorio).toBe(false);
+  });
+  test('si lo ultimo en la bitacora es CONTRASENA_TEMPORAL, el cambio es obligatorio', async () => {
+    bitacoraRepo.ultimoEventoDe.mockResolvedValue('CONTRASENA_TEMPORAL');
+    const r = await seguridad.autenticar(CORREO, CLAVE);
+    expect(r.ok).toBe(true);
+    expect(r.cambioObligatorio).toBe(true);
+  });
+  test('despues de CAMBIO_CONTRASENA ya no es obligatorio', async () => {
+    bitacoraRepo.ultimoEventoDe.mockResolvedValue('CAMBIO_CONTRASENA');
+    expect((await seguridad.autenticar(CORREO, CLAVE)).cambioObligatorio).toBe(false);
+  });
+  test('consulta solo los dos eventos que importan', async () => {
+    await seguridad.autenticar(CORREO, CLAVE);
+    expect(bitacoraRepo.ultimoEventoDe.mock.calls[0][1]).toEqual(['CONTRASENA_TEMPORAL', 'CAMBIO_CONTRASENA']);
+  });
+  test('si la bitacora no responde, el inicio de sesion falla (no se salta el cambio obligatorio)', async () => {
+    bitacoraRepo.ultimoEventoDe.mockRejectedValue(new Error('BD caida'));
+    await expect(seguridad.autenticar(CORREO, CLAVE)).rejects.toThrow();
+  });
+  test('la contraseña temporal generada cumple el minimo y no usa caracteres ambiguos', () => {
+    for (let i = 0; i < 200; i += 1) {
+      const t = seguridad.generarContrasenaTemporal();
+      expect(t).toHaveLength(12);
+      expect(seguridad.contrasenaValida(t)).toBe(true);
+      expect(/[0OIl1]/.test(t)).toBe(false);
+      expect(/[A-Z]/.test(t) && /[a-z]/.test(t) && /[2-9]/.test(t)).toBe(true);
+    }
   });
 });

@@ -7,7 +7,12 @@ const bcrypt = require('bcryptjs');
 
 jest.mock('../src/datos/conexion', () => ({ pool: { query: jest.fn() }, probarConexion: jest.fn() }));
 jest.mock('../src/datos/repositorios/usuarioRepositorio', () => ({ buscarPorCorreo: jest.fn(), buscarPorId: jest.fn(), actualizarContrasena: jest.fn() }));
-jest.mock('../src/datos/repositorios/bitacoraRepositorio', () => ({ insertar: jest.fn().mockResolvedValue(undefined), listar: jest.fn().mockResolvedValue([]), tiposDeEvento: jest.fn().mockResolvedValue([]) }));
+jest.mock('../src/datos/unidadDeTrabajo', () => ({ ejecutar: jest.fn((trabajo) => trabajo({})) }));
+jest.mock('../src/datos/repositorios/buzonRepositorio', () => ({
+  ESTADO: { POR_ATENDER: 'Por atender', ATENDIDA: 'Atendida' },
+  insertar: jest.fn(), sincronizar: jest.fn().mockResolvedValue(true), listar: jest.fn().mockResolvedValue([]), marcarAtendida: jest.fn().mockResolvedValue(true),
+}));
+jest.mock('../src/datos/repositorios/bitacoraRepositorio', () => ({ ultimoEventoDe: jest.fn().mockResolvedValue(null), insertar: jest.fn().mockResolvedValue(undefined), listar: jest.fn().mockResolvedValue([]), tiposDeEvento: jest.fn().mockResolvedValue([]) }));
 jest.mock('../src/datos/repositorios/titularidadRepositorio', () => ({ esDuenoDePaciente: jest.fn(), esDuenoDeCita: jest.fn() }));
 jest.mock('../src/datos/repositorios/reporteRepositorio', () => ({
   citasPorEstado: jest.fn().mockResolvedValue([]), consultasAtendidas: jest.fn().mockResolvedValue([]),
@@ -19,6 +24,7 @@ const { probarConexion } = require('../src/datos/conexion');
 const usuarios = require('../src/datos/repositorios/usuarioRepositorio');
 const bitacoraRepo = require('../src/datos/repositorios/bitacoraRepositorio');
 const { enviarCorreo } = require('../src/logica/adaptadores/correoAdaptador');
+const buzonRepo = require('../src/datos/repositorios/buzonRepositorio');
 const seguridad = require('../src/logica/seguridad/seguridadServicio');
 const MSG = require('../src/config/mensajes');
 const { ROLES } = require('../src/config/roles');
@@ -46,7 +52,7 @@ beforeAll(async () => {
   app = crearApp();
   app.set('views', path.join(__dirname, 'vistas-falsas'));
 });
-beforeEach(() => seguridad.reiniciarIntentos());
+beforeEach(() => { seguridad.reiniciarIntentos(); bitacoraRepo.ultimoEventoDe.mockResolvedValue(null); buzonRepo.listar.mockResolvedValue([]); });
 
 describe('/salud', () => {
   test('200 si hay conexion a la base', async () => {
@@ -204,6 +210,126 @@ describe('recuperacion de contraseña (UI-02)', () => {
     const r = await request(app).get('/restablecer/token-inventado');
     expect(r.status).toBe(400);
     expect(r.text).toContain(MSG.ENLACE_INVALIDO);
+  });
+});
+
+describe('contraseña temporal: cambio obligatorio (RNF-07)', () => {
+  // Inicia sesion con una cuenta marcada como "contraseña temporal pendiente".
+  async function entrarConTemporal() {
+    bitacoraRepo.ultimoEventoDe.mockResolvedValue('CONTRASENA_TEMPORAL');
+    usuarios.buscarPorCorreo.mockResolvedValue(usuarioBD(ROLES.MEDICO));
+    usuarios.buscarPorId.mockResolvedValue(usuarioBD(ROLES.MEDICO));
+    const agente = request.agent(app);
+    const pagina = await agente.get('/iniciar-sesion');
+    const r = await agente.post('/iniciar-sesion').type('form').send({ correo: 'u@correo.com', contrasena: CLAVE, _csrf: tokenDe(pagina.text) });
+    return { agente, r };
+  }
+  const enviarCambio = async (agente, datos) => {
+    const pagina = await agente.get('/cambiar-contrasena');
+    return agente.post('/cambiar-contrasena').type('form').send({ ...datos, _csrf: tokenDe(pagina.text) });
+  };
+
+  test('al entrar con la temporal lo manda a cambiarla', async () => {
+    const { r } = await entrarConTemporal();
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe('/cambiar-contrasena');
+  });
+
+  test('mientras no la cambie no puede abrir ninguna otra seccion', async () => {
+    const { agente } = await entrarConTemporal();
+    for (const ruta of ['/panel', '/reportes', '/notificaciones', '/bitacora']) {
+      const r = await agente.get(ruta);
+      expect(r.status).toBe(302);
+      expect(r.headers.location).toBe('/cambiar-contrasena');
+    }
+  });
+
+  test('la pantalla de cambio indica que es obligatorio', async () => {
+    const { agente } = await entrarConTemporal();
+    const r = await agente.get('/cambiar-contrasena');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('OBLIGATORIO=true');
+  });
+
+  test('contraseña corta, que no coincide, o igual a la actual: 400 con su mensaje', async () => {
+    const { agente } = await entrarConTemporal();
+    expect((await enviarCambio(agente, { nuevaContrasena: '1234', confirmarContrasena: '1234' })).text).toContain(MSG.CONTRASENA_CORTA);
+    expect((await enviarCambio(agente, { nuevaContrasena: 'Nueva12345', confirmarContrasena: 'Otra123456' })).text).toContain(MSG.CONTRASENAS_DISTINTAS);
+    const igual = await enviarCambio(agente, { nuevaContrasena: CLAVE, confirmarContrasena: CLAVE });
+    expect(igual.status).toBe(400);
+    expect(igual.text).toContain(MSG.CONTRASENA_IGUAL);
+    expect(usuarios.actualizarContrasena).not.toHaveBeenCalled();
+  });
+
+  test('con una contraseña nueva valida se guarda y ya puede entrar al panel', async () => {
+    const { agente } = await entrarConTemporal();
+    const r = await enviarCambio(agente, { nuevaContrasena: 'NuevaClave456', confirmarContrasena: 'NuevaClave456' });
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe('/panel');
+    expect(usuarios.actualizarContrasena).toHaveBeenCalled();
+    expect(bitacoraRepo.insertar.mock.calls.map((c) => c[0].tipoEvento)).toContain('CAMBIO_CONTRASENA');
+    expect((await agente.get('/panel')).status).toBe(200);
+  });
+
+  test('sin sesion no se puede abrir /cambiar-contrasena', async () => {
+    expect((await request(app).get('/cambiar-contrasena')).headers.location).toBe('/iniciar-sesion');
+  });
+});
+
+describe('buzon de notificaciones (UI-04) en /notificaciones', () => {
+  test('sin sesion redirige al login', async () => {
+    expect((await request(app).get('/notificaciones')).headers.location).toBe('/iniciar-sesion');
+  });
+  test('la Recepcionista y el Medico entran', async () => {
+    for (const rol of [ROLES.RECEPCIONISTA, ROLES.MEDICO]) {
+      const agente = await iniciarSesionComo(rol);
+      const r = await agente.get('/notificaciones');
+      expect(r.status).toBe(200);
+      expect(r.text).toContain('BUZON');
+    }
+  });
+  test('Propietario, Director, Administrador y Asistente reciben 403', async () => {
+    for (const rol of [ROLES.PROPIETARIO, ROLES.DIRECTOR, ROLES.ADMINISTRADOR, ROLES.ASISTENTE]) {
+      const agente = await iniciarSesionComo(rol);
+      expect((await agente.get('/notificaciones')).status).toBe(403);
+    }
+  });
+  test('marcar atendido un aviso propio redirige al buzon', async () => {
+    const agente = await iniciarSesionComo(ROLES.RECEPCIONISTA);
+    const pagina = await agente.get('/notificaciones');
+    buzonRepo.listar.mockResolvedValue([{ idNotificacion: 4 }]);
+    const r = await agente.post('/notificaciones/4/atender').type('form').send({ _csrf: tokenDe(pagina.text) });
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe('/notificaciones');
+    expect(buzonRepo.marcarAtendida).toHaveBeenCalledWith(4);
+  });
+  test('con Accept JSON (el boton de la pantalla) responde {ok:true} sin redirigir', async () => {
+    const agente = await iniciarSesionComo(ROLES.MEDICO);
+    const pagina = await agente.get('/notificaciones');
+    buzonRepo.listar.mockResolvedValue([{ idNotificacion: 4 }]);
+    const r = await agente.post('/notificaciones/4/atender').set('Accept', 'application/json').set('X-CSRF-Token', tokenDe(pagina.text));
+    expect(r.status).toBe(200);
+    expect(r.body.ok).toBe(true);
+  });
+  test('con Accept JSON, un aviso ajeno da 403 {ok:false}', async () => {
+    const agente = await iniciarSesionComo(ROLES.MEDICO);
+    const pagina = await agente.get('/notificaciones');
+    buzonRepo.listar.mockResolvedValue([]);
+    const r = await agente.post('/notificaciones/99/atender').set('Accept', 'application/json').set('X-CSRF-Token', tokenDe(pagina.text));
+    expect(r.status).toBe(403);
+    expect(r.body.ok).toBe(false);
+  });
+  test('sin token CSRF no se puede marcar', async () => {
+    const agente = await iniciarSesionComo(ROLES.RECEPCIONISTA);
+    expect((await agente.post('/notificaciones/4/atender').set('Accept', 'application/json')).status).toBe(403);
+  });
+  test('un aviso que no es suyo da 403 y no se modifica', async () => {
+    const agente = await iniciarSesionComo(ROLES.MEDICO);
+    const pagina = await agente.get('/notificaciones');
+    buzonRepo.listar.mockResolvedValue([]);
+    const r = await agente.post('/notificaciones/99/atender').type('form').send({ _csrf: tokenDe(pagina.text) });
+    expect(r.status).toBe(403);
+    expect(buzonRepo.marcarAtendida).not.toHaveBeenCalled();
   });
 });
 

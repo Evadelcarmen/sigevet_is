@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const usuarios = require('../../datos/repositorios/usuarioRepositorio');
 const titularidad = require('../../datos/repositorios/titularidadRepositorio');
@@ -16,6 +17,24 @@ const HASH_RELLENO = bcrypt.hashSync('relleno-sin-uso', COSTO_HASH);
 async function cifrarContrasena(textoPlano) { return bcrypt.hash(textoPlano, COSTO_HASH); }
 async function verificarContrasena(textoPlano, hash) { return bcrypt.compare(textoPlano, hash); }
 function contrasenaValida(texto) { return typeof texto === 'string' && texto.length >= LONGITUD_MINIMA; }
+
+// Contraseña temporal aleatoria (sin caracteres ambiguos como 0/O o 1/l/I). Cumple el minimo de RNF-07.
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+function generarContrasenaTemporal(largo = 12) {
+  for (;;) {
+    let t = '';
+    for (let i = 0; i < largo; i += 1) t += ALFABETO[crypto.randomInt(ALFABETO.length)];
+    if (/[A-Z]/.test(t) && /[a-z]/.test(t) && /[2-9]/.test(t)) return t;
+  }
+}
+
+// RNF-07: la cuenta debe cambiar su contraseña si lo ultimo que paso fue asignarle una temporal.
+// El estado se deduce de la bitacora (inalterable), porque la tabla Usuario no tiene un campo para esto.
+async function debeCambiarContrasena(idUsuario, cx) {
+  const ultimo = await bitacora.ultimoEventoDe(
+    idUsuario, [bitacora.EVENTO.CONTRASENA_TEMPORAL, bitacora.EVENTO.CAMBIO_CONTRASENA], cx);
+  return ultimo === bitacora.EVENTO.CONTRASENA_TEMPORAL;
+}
 
 // --- Bloqueo por intentos fallidos (RNF-08) ---
 // Se guarda en memoria porque el diseno de la BD no tiene campos para esto; se pierde al reiniciar.
@@ -83,7 +102,8 @@ async function autenticar(correo, contrasenaPlana) {
   }
 
   intentos.delete(correo);
-  return { ok: true, usuario: { idUsuario: u.idUsuario, correo: u.correo, nombre: u.nombrecompleto, rol: u.rol } };
+  const cambioObligatorio = await debeCambiarContrasena(u.idUsuario);
+  return { ok: true, cambioObligatorio, usuario: { idUsuario: u.idUsuario, correo: u.correo, nombre: u.nombrecompleto, rol: u.rol } };
 }
 
 // --- Titularidad (RNF-11) ---
@@ -92,7 +112,7 @@ const esDuenoDeCita = (idUsuario, idCita) => titularidad.esDuenoDeCita(idUsuario
 
 module.exports = {
   LONGITUD_MINIMA, INTENTOS_MAXIMOS, BLOQUEO_MS,
-  cifrarContrasena, verificarContrasena, contrasenaValida,
+  cifrarContrasena, verificarContrasena, contrasenaValida, generarContrasenaTemporal, debeCambiarContrasena,
   autenticar, estaBloqueado, registrarFallo, reiniciarIntentos,
   esDuenoDePaciente, esDuenoDeCita,
   // compatibilidad con el codigo anterior

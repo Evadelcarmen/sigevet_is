@@ -5,6 +5,7 @@ const { body } = require('express-validator');
 const seguridad = require('../../logica/seguridad/seguridadServicio');
 const bitacora = require('../../logica/seguridad/bitacoraServicio');
 const tokens = require('../../logica/seguridad/tokenServicio');
+const credenciales = require('../../logica/seguridad/credencialesServicio');
 const usuarios = require('../../datos/repositorios/usuarioRepositorio');
 const { enviarCorreo } = require('../../logica/adaptadores/correoAdaptador');
 const { validarCampos } = require('../middleware');
@@ -48,11 +49,42 @@ router.post('/iniciar-sesion', [
 
     await regenerar(req);              // sesion nueva tras autenticar: evita la fijacion de sesion
     req.session.usuario = r.usuario;
+    req.session.cambioObligatorio = r.cambioObligatorio === true; // contraseña temporal (RNF-07)
     await guardar(req);
     await bitacora.registrarSinFallar({
       idUsuario: r.usuario.idUsuario, tipoEvento: bitacora.EVENTO.INICIO_SESION,
       entidadAfectada: 'Usuario', descripcion: `Inicio de sesión exitoso (${r.usuario.rol})`,
     });
+    res.redirect(r.cambioObligatorio ? '/cambiar-contrasena' : '/panel');
+  } catch (err) { next(err); }
+});
+
+// ---------- UI-02 Cambio obligatorio de contraseña (primer ingreso con contraseña temporal) ----------
+// Tambien sirve para que cualquier persona con sesion cambie su contraseña. No usa requerirSesion porque
+// ese filtro la mandaria de regreso aqui: se revisa la sesion directamente.
+const conSesion = (req, res, next) => {
+  if (!req.session || !req.session.usuario) return res.redirect('/iniciar-sesion');
+  res.locals.obligatorio = !!req.session.cambioObligatorio; // la vista lo usa tambien cuando validarCampos devuelve errores
+  next();
+};
+
+router.get('/cambiar-contrasena', conSesion, (req, res, next) =>
+  renderizar(res, next, 'seguridad/cambiar', { errores: [], obligatorio: !!req.session.cambioObligatorio, aviso: null }));
+
+router.post('/cambiar-contrasena', conSesion, [
+  body('nuevaContrasena').isLength({ min: seguridad.LONGITUD_MINIMA }).withMessage(MSG.CONTRASENA_CORTA),
+  body('confirmarContrasena').custom((v, { req }) => v === req.body.nuevaContrasena).withMessage(MSG.CONTRASENAS_DISTINTAS),
+  validarCampos('seguridad/cambiar'),
+], async (req, res, next) => {
+  try {
+    const r = await credenciales.cambiarContrasena(req.session.usuario.idUsuario, req.body.nuevaContrasena);
+    if (!r.ok) {
+      const msg = r.motivo === 'igual' ? MSG.CONTRASENA_IGUAL : MSG.CONTRASENA_CORTA;
+      return renderizar(res, next, 'seguridad/cambiar',
+        { errores: [{ msg }], obligatorio: !!req.session.cambioObligatorio, aviso: null }, 400);
+    }
+    req.session.cambioObligatorio = false;
+    await guardar(req);
     res.redirect('/panel');
   } catch (err) { next(err); }
 });

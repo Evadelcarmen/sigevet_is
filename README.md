@@ -23,6 +23,7 @@ Arquitectura en capas (Presentación, Lógica, Datos).
 - `npm run bd:restaurar`  restaura un respaldo (ver docs/despliegue-alwaysdata.md)
 
 Despliegue: ver `docs/despliegue-alwaysdata.md`.
+Guía para el equipo (qué hace cada quien y reglas obligatorias): `docs/GUIA_EQUIPO.md`.
 
 ## Reglas del equipo
 - Nunca subir `.env` ni contraseñas.

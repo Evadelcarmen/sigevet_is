@@ -5,8 +5,8 @@
 // Uso:
 //   const { ejecutar } = require('../datos/unidadDeTrabajo');
 //   await ejecutar(async (cx) => {
-//     await cx.execute('INSERT INTO ...', [...]);
-//     await cx.execute('UPDATE ...', [...]);
+//     await cx.query('INSERT INTO ... VALUES (:a, :b)', { a, b });
+//     await cx.query('UPDATE ... SET x = :x WHERE id = :id', { x, id });
 //   });
 // Los repositorios deben aceptar la conexion `cx` para participar en la transaccion.
 const { pool } = require('./conexion');

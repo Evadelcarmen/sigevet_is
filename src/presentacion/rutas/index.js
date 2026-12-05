@@ -21,6 +21,7 @@ router.use('/', require('./seguridad'));
 router.use('/panel', requerirSesion, require('./panel'));
 router.use('/reportes', requerirSesion, require('./reportes'));
 router.use('/bitacora', requerirSesion, require('./bitacora'));
+router.use('/notificaciones', requerirSesion, require('./notificaciones'));
 
 // router.use('/personas', requerirSesion, requerirRol(ROLES.RECEPCIONISTA, ROLES.ADMINISTRADOR), require('./personas'));
 // router.use('/citas', requerirSesion, require('./citas'));

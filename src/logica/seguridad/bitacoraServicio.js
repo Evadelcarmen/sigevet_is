@@ -11,6 +11,8 @@ const EVENTO = Object.freeze({
   ACCESO_DENEGADO: 'ACCESO_DENEGADO',
   CAMBIO_CONTRASENA: 'CAMBIO_CONTRASENA',
   RECUPERACION_SOLICITADA: 'RECUPERACION_SOLICITADA',
+  CUENTA_CREADA: 'CUENTA_CREADA',
+  CONTRASENA_TEMPORAL: 'CONTRASENA_TEMPORAL', // marca: la cuenta debe cambiar su contraseña en el proximo ingreso
 });
 
 async function registrar({ idUsuario, tipoEvento, entidadAfectada, descripcion }, cx) {
@@ -27,7 +29,8 @@ async function registrarSinFallar(evento, cx) {
   }
 }
 
+async function ultimoEventoDe(idUsuario, tipos, cx) { return repo.ultimoEventoDe(idUsuario, tipos, cx); }
 async function consultar(filtros) { return repo.listar(filtros); }
 async function tipos() { return repo.tiposDeEvento(); }
 
-module.exports = { EVENTO, registrar, registrarSinFallar, consultar, tipos };
+module.exports = { EVENTO, registrar, registrarSinFallar, ultimoEventoDe, consultar, tipos };

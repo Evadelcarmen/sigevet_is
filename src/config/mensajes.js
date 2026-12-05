@@ -13,5 +13,7 @@ module.exports = Object.freeze({
   CONTRASENAS_DISTINTAS: 'Las contraseñas no coinciden.',
   CONTRASENA_ACTUALIZADA: 'Su contraseña ha sido actualizada correctamente.',
   // RNF-07 pide minimo 8 caracteres; este mensaje no esta en el documento: agregarlo a UI-02.
+  // Mensaje nuevo (cambio obligatorio y voluntario de contraseña): agregarlo a UI-02.
+  CONTRASENA_IGUAL: 'La nueva contraseña debe ser diferente de la actual.',
   CONTRASENA_CORTA: 'La contraseña debe tener al menos 8 caracteres.',
 });
