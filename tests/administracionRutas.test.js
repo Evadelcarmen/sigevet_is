@@ -72,4 +72,21 @@ describe('/administracion con las vistas reales', () => {
     expect(r.status).toBe(400);
     expect(adminRepo.crearServicio).not.toHaveBeenCalled();
   });
+
+  test('la pantalla de cuentas no ofrece el rol Propietario y marca los campos solo de medico', async () => {
+    const a = await entrarComo(ROLES.ADMINISTRADOR);
+    const r = await a.get('/administracion/cuentas');
+    expect(r.text).not.toContain('<option value="Propietario">');
+    expect(r.text).toContain('data-solo-medico');
+    expect(r.text).toContain('/js/cuentas.js');
+  });
+
+  test('el servidor rechaza crear una cuenta de Propietario desde administracion', async () => {
+    const a = await entrarComo(ROLES.ADMINISTRADOR);
+    const pag = await a.get('/administracion/cuentas');
+    const r = await a.post('/administracion/cuentas').type('form')
+      .send({ _csrf: tokenDe(pag.text), nombrecompleto: 'Dueño', correo: 'd@c.com', nombreRol: ROLES.PROPIETARIO });
+    expect(r.status).toBe(400);
+    expect(usuarios.crear).not.toHaveBeenCalled();
+  });
 });

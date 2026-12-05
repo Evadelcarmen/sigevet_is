@@ -41,7 +41,9 @@ async function cuentas() { return repo.listarCuentas(); }
  */
 async function crearCuenta({ nombrecompleto, correo, nombreRol, cedula, telefono }, actor) {
   if (!texto(nombrecompleto) || !texto(correo)) throw falla('Indique el nombre completo y el correo.');
-  if (!Object.values(ROLES).includes(nombreRol)) throw falla('Seleccione un rol válido.');
+  if (!Object.values(ROLES).includes(nombreRol) || nombreRol === ROLES.PROPIETARIO) {
+    throw falla('Seleccione un rol válido. Las cuentas de propietarios las crea Recepción.');
+  }
   if (nombreRol === ROLES.MEDICO && !texto(cedula)) {
     throw falla('La cédula profesional es obligatoria para un médico veterinario.');
   }
