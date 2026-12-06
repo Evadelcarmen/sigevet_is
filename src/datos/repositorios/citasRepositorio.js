@@ -153,6 +153,44 @@ async function listarRevisionesPendientes({ hasta }, cx = pool) {
   return filas;
 }
 
+// Lecturas auxiliares que el servicio de citas necesita mientras B y C publican sus repositorios
+// (servicios y personas). Cuando existan, se pueden mover alla.
+
+// Que propietario y/o veterinario es el usuario de la sesion (null si no lo es).
+async function identidadDeUsuario(idUsuario, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT p.idPropietario, v.idVeterinario
+       FROM Usuario u
+       LEFT JOIN Propietario p ON p.idUsuario = u.idUsuario
+       LEFT JOIN Veterinario v ON v.idUsuario = u.idUsuario
+      WHERE u.idUsuario = :idUsuario
+      LIMIT 1`,
+    { idUsuario });
+  return filas[0] || { idPropietario: null, idVeterinario: null };
+}
+
+// Duracion (minutos) y si el servicio esta activo.
+async function buscarServicio(idServicio, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT idServicio, Nombre AS nombre, DuracionEstimada AS duracion, Activo AS activo
+       FROM Servicio
+      WHERE idServicio = :idServicio
+      LIMIT 1`,
+    { idServicio });
+  return filas[0] ? { ...filas[0], activo: Boolean(filas[0].activo) } : null;
+}
+
+// Mascota y su propietario (para crear la cita y comprobar la titularidad).
+async function buscarPacienteBasico(idPaciente, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT idPaciente, idPropietario, Nombre AS nombre
+       FROM Paciente
+      WHERE idPaciente = :idPaciente
+      LIMIT 1`,
+    { idPaciente });
+  return filas[0] || null;
+}
+
 module.exports = {
   ESTADO,
   ESTADOS_QUE_OCUPAN,
@@ -165,4 +203,7 @@ module.exports = {
   listarOcupadasDelDia,
   buscarTraslape,
   listarRevisionesPendientes,
-}
+  identidadDeUsuario,
+  buscarServicio,
+  buscarPacienteBasico,
+};
