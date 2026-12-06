@@ -1,0 +1,49 @@
+<%- include('_inicio', { encabezado: 'Historial clínico', rutaActiva: 'historial' }) %>
+<%- include('_paciente') %>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <% [['todo', 'Todo'], ['consultas', 'Consultas'], ['vacunas', 'Vacunas'], ['enmiendas', 'Enmiendas']].forEach(([v, t]) => { %>
+    <a class="pildora <%= filtros.tipo === v ? 'activa' : '' %>" href="/clinica/expedientes/<%= paciente.idPaciente %>?tipo=<%= v %>&orden=<%= filtros.orden %>&desde=<%= filtros.desde %>&hasta=<%= filtros.hasta %>"><%= t %></a><% }) %>
+</div>
+<form class="row g-2 align-items-end mb-3" method="get" action="/clinica/expedientes/<%= paciente.idPaciente %>">
+  <input type="hidden" name="tipo" value="<%= filtros.tipo %>">
+  <div class="col-6 col-md-3"><label class="form-label small" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="<%= filtros.desde %>"></div>
+  <div class="col-6 col-md-3"><label class="form-label small" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="<%= filtros.hasta %>"></div>
+  <div class="col-8 col-md-4"><label class="form-label small" for="orden">Orden</label>
+    <select class="form-select" id="orden" name="orden"><option value="recientes">Más recientes primero</option><option value="antiguos" <%= filtros.orden === 'antiguos' ? 'selected' : '' %>>Más antiguos primero</option></select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-principal w-100">Filtrar</button></div>
+</form>
+<% if (sinConsultas) { %><div class="alert info"><%= MSG.SIN_CONSULTAS %></div><% } %>
+<% if (pesajes.length) { %><p class="small">Histórico de peso: <%= pesajes.map((p) => `${f.fechaLocal(p.fecha)}: ${p.peso} kg`).join(' · ') %></p><% } %>
+<% if (!eventos.length) { %><p class="text-muted">No hay registros con esos filtros.</p><% } %>
+<% if (eventos.length) { %>
+<div class="tarjeta table-responsive"><table class="table">
+  <thead><tr><th>Fecha</th><th>Tipo</th><th>Veterinario</th><th>Diagnóstico y tratamiento</th><th>Registro</th></tr></thead>
+  <tbody>
+  <% eventos.forEach((e) => { %>
+    <tr>
+      <td><%= f.fechaLocal(e.fecha) %></td>
+      <td><span class="estado tipo-<%= e.tipo %>"><%= { consultas: 'Consulta', vacunas: 'Vacuna', enmiendas: 'Enmienda' }[e.tipo] %></span></td>
+      <td><%= e.veterinario %></td>
+      <td>
+      <% if (e.tipo === 'consultas') { const c = e.consulta; %>
+        <div class="texto"><%= c.Diagnostico || 'Sin diagnóstico' %><%= c.Tratamiento ? ' - ' + c.Tratamiento : '' %></div>
+        <details><summary class="small">Ver detalle</summary><dl class="mb-0">
+          <% [['Peso', c.Peso ? c.Peso + ' kg' : ''], ['Signos y observaciones', c.Signos], ['Recomendaciones', c.Recomendaciones], ['Fecha sugerida de revisión', f.fechaLocal(c.FechaSugeridaRevision)], ['Servicios realizados', c.servicios.join(', ')]].forEach(([t, v]) => { if (v) { %><dt><%= t %></dt><dd class="texto"><%= v %></dd><% } }) %>
+        </dl></details>
+      <% } else if (e.tipo === 'enmiendas') { const m = e.enmienda; %>
+        <div class="texto"><%= m.CampoCorregido %>: <%= m.nuevoValor %> (<%= m.Estado %>)</div>
+        <details><summary class="small">Autor y motivo</summary><%- include('_enmienda', { m, fechaNota: e.consulta.FechaHora }) %></details>
+      <% } else { const v = e.vacuna; %>
+        <%= v.vacuna %> · Dosis: <%= v.DosisAplicada %><%= v.ProximaAplicacion ? ' - Refuerzo estimado: ' + f.fechaLocal(v.ProximaAplicacion) : '' %>
+      <% } %>
+      </td>
+      <td>
+        <% if (e.tipo === 'consultas' && e.propia) { %><a class="btn btn-sm btn-borde" href="/clinica/consultas/<%= e.consulta.idConsulta %>/correccion">Corregir</a>
+        <% } else if (e.tipo === 'vacunas') { %><a class="small" href="/clinica/pacientes/<%= paciente.idPaciente %>/vacunacion">Cartilla</a><% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('_fin') %>

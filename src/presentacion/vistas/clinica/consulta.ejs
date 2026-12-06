@@ -1,0 +1,38 @@
+<%- include('_inicio', { encabezado: 'Registro de consulta', rutaActiva: 'consulta' }) %>
+<%- include('_paciente') %>
+<% const enviado = Object.keys(datos).length > 0;
+   const val = (n, d = '') => (enviado ? datos[n] || '' : d);
+   const marcados = [].concat(enviado ? datos.servicios || [] : (cita ? cita.idServicio : [])).map(Number); %>
+<form method="post" action="/clinica/pacientes/<%= paciente.idPaciente %>/consulta" class="row g-3" data-envio-unico>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="col-12">
+    <% if (cita) { %>
+      <input type="hidden" name="idCita" value="<%= cita.idCita %>"><span class="estado estado-enatencion">En atención</span>
+    <% } else { %>
+      <div class="alert info mb-0">Este paciente no tiene una cita 'En atención' con usted.
+        <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="urgencia" name="urgencia" value="1" <%= datos.urgencia ? 'checked' : '' %>>
+          <label class="form-check-label" for="urgencia">Registrar como urgencia sin cita</label></div></div>
+    <% } %>
+  </div>
+  <section class="col-lg-8"><div class="tarjeta row g-3 m-0">
+    <h2 class="h6">Evaluación clínica</h2>
+    <div class="col-md-6"><label class="form-label" for="peso">Peso actual (kg)</label><input class="form-control" type="number" step="0.01" min="0.01" max="999.99" id="peso" name="peso" value="<%= val('peso') %>"></div>
+    <div class="col-md-6"><label class="form-label" for="fechaRevision">Próxima revisión sugerida</label><input class="form-control" type="date" id="fechaRevision" name="fechaRevision" value="<%= val('fechaRevision') %>"></div>
+    <% [['observaciones', 'Observaciones', 2000, false], ['signos', 'Signos', 2000, false], ['diagnostico', 'Diagnóstico (obligatorio)', 5000, true], ['tratamiento', 'Tratamiento (obligatorio)', 5000, true], ['recomendaciones', 'Recomendaciones', 5000, false]].forEach(([n, t, max, req]) => { %>
+      <div class="col-12"><label class="form-label" for="<%= n %>"><%= t %></label>
+        <textarea class="form-control <%= error && req && !val(n).trim() ? 'is-invalid' : '' %>" id="<%= n %>" name="<%= n %>" rows="2" maxlength="<%= max %>" <%= req ? 'required' : '' %>><%= val(n) %></textarea></div>
+    <% }) %>
+    <h2 class="h6 mb-0">Alergias y tratamientos</h2>
+    <div class="col-md-6"><label class="form-label" for="alergias">Alergias del expediente</label><textarea class="form-control" id="alergias" name="alergias" rows="3" maxlength="5000"><%= val('alergias', paciente.Alergias || '') %></textarea></div>
+    <div class="col-md-6"><label class="form-label" for="tratamientosVigentes">Tratamientos vigentes</label><textarea class="form-control" id="tratamientosVigentes" name="tratamientosVigentes" rows="3" maxlength="5000"><%= val('tratamientosVigentes', paciente.TratamientosVigentes || '') %></textarea></div>
+  </div></section>
+  <section class="col-lg-4"><div class="tarjeta"><h2 class="h6">Servicios realizados</h2>
+    <% if (!servicios.length) { %><p class="text-muted">No hay servicios activos en el catálogo.</p><% } %>
+    <% servicios.forEach((s) => { %>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="s<%= s.idServicio %>" name="servicios" value="<%= s.idServicio %>" <%= marcados.includes(s.idServicio) ? 'checked' : '' %>>
+        <label class="form-check-label" for="s<%= s.idServicio %>"><%= s.Nombre %> · <%= s.DuracionEstimada %> min</label></div>
+    <% }) %>
+  </div></section>
+  <div class="col-12 d-flex gap-2"><button class="btn btn-principal">Guardar consulta</button><a class="btn btn-borde" href="/clinica/agenda">Cancelar</a></div>
+</form>
+<%- include('_fin') %>
