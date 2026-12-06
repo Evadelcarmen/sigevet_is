@@ -1,0 +1,9 @@
+<div class="modal-overlay">
+  <div class="modal-box" style="text-align: center;">
+    <h2 style="color: var(--sv-red); font-size: 20px; margin-bottom: 16px;">ACCESO DENEGADO</h2>
+    <p style="font-size: 18px; font-weight: bold; color: var(--sv-navy); margin-bottom: 24px;">
+      <%= typeof mensaje !== 'undefined' ? mensaje : 'No tiene permisos para acceder a esta sección' %>
+    </p>
+    <a href="/panel" class="btn-primary" style="background-color: var(--sv-red);">Volver al panel</a>
+  </div>
+</div>

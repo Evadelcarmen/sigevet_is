@@ -1,0 +1,33 @@
+<%
+  const _c = (typeof cifras !== 'undefined' && cifras) ? cifras : {};
+  const contenido = `
+    <div class="card-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card slate">
+          <div class="kpi-label">Citas de hoy</div>
+          <div class="kpi-value">${_c.citasHoy ?? 0}</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Pacientes en espera</div>
+          <div class="kpi-value">${_c.enEspera ?? 0}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Consulta en curso por registrar</div>
+          <div class="kpi-value">${_c.enCurso ?? 0}</div>
+        </div>
+      </div>
+
+      <div class="admin-actions-grid">
+        <a class="admin-action-box accion-simple" href="/clinica/agenda"><strong>Agenda y pacientes en espera</strong></a>
+        <a class="admin-action-box accion-simple" href="/clinica/antecedentes"><strong>Resumen de antecedentes</strong></a>
+        <a class="admin-action-box accion-simple" href="/clinica/historial"><strong>Historial clínico</strong></a>
+        <a class="admin-action-box accion-simple" href="/clinica/consulta"><strong>Registro de consulta</strong></a>
+        <a class="admin-action-box accion-simple" href="/clinica/historial"><strong>Corrección de nota clínica</strong></a>
+        <a class="admin-action-box accion-simple" href="/clinica/vacunacion"><strong>Vacunación y cartilla</strong></a>
+      </div>
+    </div>
+  `;
+  const titulo = 'PANEL DE CONTROL';
+  const rutaActiva = 'panel';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>

@@ -1,0 +1,22 @@
+<% if (typeof mensajeExito !== 'undefined' && mensajeExito) { %>
+  <div class="alert-banner success" role="status">
+    <span><%= mensajeExito %></span>
+    <span class="alert-bell">&#128276;</span>
+  </div>
+<% } %>
+
+<% if (typeof mensajeError !== 'undefined' && mensajeError) { %>
+  <div class="alert-banner error" role="alert">
+    <span>Aviso: <%= mensajeError %></span>
+    <span class="alert-bell">&#128276;</span>
+  </div>
+<% } %>
+
+<% if (typeof errores !== 'undefined' && Array.isArray(errores) && errores.length > 0) { %>
+  <% errores.forEach(err => { %>
+    <div class="alert-banner error" role="alert">
+      <span>Aviso: <%= err.msg %></span>
+      <span class="alert-bell">&#128276;</span>
+    </div>
+  <% }) %>
+<% } %>

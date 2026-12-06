@@ -1,0 +1,24 @@
+<%- include('_inicio', { encabezado: 'Correcciones clínicas', rutaActiva: 'correcciones' }) %>
+<% if (!solicitudes.length) { %><div class="alert info"><%= MSG.SIN_SOLICITUDES %></div><% } else { %>
+<div class="row g-3">
+  <section class="col-lg-4"><div class="tarjeta"><h2 class="h6">Pendientes: <%= solicitudes.length %></h2>
+    <% solicitudes.forEach((s) => { %><a class="solicitud <%= s.idEnmienda === seleccionada.idEnmienda ? 'activa' : '' %>" href="/clinica/correcciones?id=<%= s.idEnmienda %>">
+      <strong><%= s.paciente %> · Consulta <%= f.fechaLocal(s.fechaConsulta) %></strong><br><span class="small"><%= s.autor %> · Hace <%= s.dias %> días</span></a><% }) %>
+  </div></section>
+  <section class="col-lg-8"><div class="tarjeta"><h2 class="h6">Detalle de la solicitud</h2>
+    <dl><dt>Dato</dt><dd><%= seleccionada.CampoCorregido %></dd>
+      <dt>Nota original</dt><dd class="texto"><%= seleccionada.DatoOriginal || '(vacío)' %></dd>
+      <dt>Corrección propuesta</dt><dd class="texto"><%= seleccionada.nuevoValor %></dd>
+      <dt>Motivo</dt><dd class="texto"><%= seleccionada.motivo %></dd>
+      <dt>Autor</dt><dd><%= seleccionada.autor %></dd></dl>
+    <form method="post" action="/clinica/correcciones/<%= seleccionada.idEnmienda %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="form-label" for="observacion">Observación (obligatoria al rechazar)</label>
+      <textarea class="form-control mb-3" id="observacion" name="observacion" maxlength="1000" rows="2"><%= datos.observacion || '' %></textarea>
+      <button class="btn btn-principal" name="decision" value="aprobar">Aprobar</button>
+      <button class="btn btn-rechazar" name="decision" value="rechazar">Rechazar</button>
+    </form>
+  </div></section>
+</div>
+<% } %>
+<%- include('_fin') %>

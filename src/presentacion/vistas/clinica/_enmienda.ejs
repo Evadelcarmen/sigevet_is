@@ -1,0 +1,8 @@
+<dl class="mt-2 mb-0">
+  <dt>Nota corregida</dt><dd>Consulta del <%= f.fechaLocal(fechaNota) %> · <%= m.CampoCorregido %></dd>
+  <dt>Valor original</dt><dd class="texto"><%= m.DatoOriginal || '(vacío)' %></dd>
+  <dt>Corrección</dt><dd class="texto"><%= m.nuevoValor %></dd>
+  <dt>Motivo</dt><dd class="texto"><%= m.motivo %></dd>
+  <dt>Estado</dt><dd><%= m.Estado %><%= m.director ? ' · Dictaminó: ' + m.director : '' %></dd>
+  <% if (m.observacion) { %><dt>Observación de Dirección</dt><dd class="texto"><%= m.observacion %></dd><% } %>
+</dl>

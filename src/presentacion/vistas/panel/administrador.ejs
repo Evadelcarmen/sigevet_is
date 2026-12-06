@@ -1,0 +1,70 @@
+<%
+  const _stats = (typeof stats !== 'undefined' && stats) ? stats : {};
+  const cuentasActivas = _stats.cuentasActivas ?? 0;
+  const cuentasInactivas = _stats.cuentasInactivas ?? 0;
+  const veterinariosTurno = _stats.veterinariosTurno ?? 0;
+  const ausenciasRegistradas = _stats.ausenciasRegistradas ?? 0;
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Resumen</h2>
+
+      <div class="kpi-grid">
+        <div class="kpi-card green">
+          <div class="kpi-label">Cuentas activas</div>
+          <div class="kpi-value">${cuentasActivas}</div>
+        </div>
+
+        <div class="kpi-card red">
+          <div class="kpi-label">Cuentas inactivas</div>
+          <div class="kpi-value">${cuentasInactivas}</div>
+        </div>
+
+        <div class="kpi-card slate">
+          <div class="kpi-label">Veterinario con turno</div>
+          <div class="kpi-value">${veterinariosTurno}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Ausencias registradas</div>
+          <div class="kpi-value">${ausenciasRegistradas}</div>
+        </div>
+      </div>
+
+      <div class="admin-actions-grid">
+        <a class="admin-action-box" href="/administracion/cuentas/nueva">
+          <strong>Registrar cuenta del personal</strong>
+          <span>Asignar rol y permisos</span>
+        </a>
+
+        <a class="admin-action-box" href="/administracion/turnos">
+          <strong>Configurar Turnos</strong>
+          <span>Días, horas y descansos</span>
+        </a>
+
+        <a class="admin-action-box" href="/administracion/cuentas">
+          <strong>Gestionar cuentas</strong>
+          <span>Editar, activar o desactivar</span>
+        </a>
+
+        <a class="admin-action-box" href="/administracion/ausencias">
+          <strong>Registrar ausencia</strong>
+          <span>Bloquea disponibilidad del veterinario</span>
+        </a>
+
+        <a class="admin-action-box" href="/administracion/servicios">
+          <strong>Catálogo de servicio</strong>
+          <span>Duración estimada en minutos</span>
+        </a>
+
+        <a class="admin-action-box" href="/bitacora">
+          <strong>Bitácora de auditoría</strong>
+          <span>Solo lectura e inalterable</span>
+        </a>
+      </div>
+    </div>
+  `;
+  const titulo = 'PANEL DE CONTROL';
+  const rutaActiva = 'panel';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>

@@ -1,0 +1,163 @@
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaVacunas = (typeof locals !== "undefined" && Array.isArray(locals.vacunas))
+    ? locals.vacunas
+    : ((typeof vacunas !== "undefined" && Array.isArray(vacunas)) ? vacunas : []);
+
+  const listaErrores = (typeof errores !== "undefined" && Array.isArray(errores)) ? errores : [];
+  const tieneError = (typeof error !== "undefined" && error) || listaErrores.length > 0;
+
+  const contenido = `
+    <div class="card-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; flex-wrap: wrap;">
+        <div>
+          <h2 class="section-heading" style="margin-bottom: 4px;">Vacunas</h2>
+          <p style="font-size: 13px; color: var(--sv-muted); margin: 0;">
+            Información de referencia para la vacunación clínica.
+          </p>
+        </div>
+        <button type="button" class="btn-primary" id="btn-nueva-vacuna">Nueva Vacuna</button>
+      </div>
+
+      <div id="form-alta-vacuna" style="display: ${tieneError ? 'block' : 'none'}; border: 1px solid var(--sv-border); border-radius: 16px; padding: 20px; margin-bottom: 24px; background: #F9FAFB;">
+        <h3 style="font-size: 16px; font-weight: bold; color: var(--sv-navy); margin-bottom: 14px;">Nueva Vacuna</h3>
+
+        <form method="post" action="/administracion/vacunas">
+          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+            <div class="form-group">
+              <label class="form-label" for="Nombre">Nombre</label>
+              <input class="form-control" id="Nombre" name="Nombre" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="EspecieDestinada">Especie destinada</label>
+              <input class="form-control" id="EspecieDestinada" name="EspecieDestinada" maxlength="50" placeholder="Canina, felina..." required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="PeriodoRefuerzoSugerido">Periodo de refuerzo sugerido</label>
+              <input class="form-control" id="PeriodoRefuerzoSugerido" name="PeriodoRefuerzoSugerido" maxlength="50" placeholder="Ej. 12 meses">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="DosisSugerida">Dosis sugerida</label>
+              <input class="form-control" id="DosisSugerida" name="DosisSugerida" maxlength="50" placeholder="Ej. 1 ml">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ViaAdministracion">Vía de administración</label>
+              <input class="form-control" id="ViaAdministracion" name="ViaAdministracion" maxlength="50" placeholder="Ej. Subcutánea">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 8px;">
+            <button type="submit" class="btn-primary">Guardar vacuna</button>
+            <button type="button" class="btn-outline-danger" id="btn-cancelar-vacuna">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Vacuna</th>
+              <th>Especie</th>
+              <th>Refuerzo</th>
+              <th>Dosis</th>
+              <th>Vía</th>
+              <th>Editar</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaVacunas.length === 0
+              ? `<tr><td colspan="6" style="text-align: center; color: var(--sv-muted);">No hay vacunas registradas.</td></tr>`
+              : listaVacunas.map(v => {
+                  const activa = v.Activo !== false && String(v.Estado || '').toLowerCase() !== 'inactiva' && String(v.Estado || '').toLowerCase() !== 'inactivo';
+                  return `
+                    <tr>
+                      <td>
+                        <div><strong>${h(v.Nombre)}</strong></div>
+                        <span class="badge ${activa ? 'badge-success' : 'badge-danger'}">${activa ? 'Activo' : 'Inactivo'}</span>
+                      </td>
+                      <td>${h(v.EspecieDestinada)}</td>
+                      <td>${h(v.PeriodoRefuerzoSugerido) || '—'}</td>
+                      <td>${h(v.DosisSugerida) || '—'}</td>
+                      <td>${h(v.ViaAdministracion) || '—'}</td>
+                      <td>
+                        <details>
+                          <summary class="btn-table-action" style="cursor: pointer; list-style: none; display: inline-block;">Editar</summary>
+                          <form method="post" action="/administracion/vacunas" class="edit-form" style="margin-top: 12px; padding: 14px; border: 1px solid var(--sv-border); border-radius: 12px; background: #F9FAFB;">
+                            <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                            <input type="hidden" name="idVacuna" value="${h(v.idVacuna)}">
+
+                            <div class="form-group">
+                              <label class="form-label">Nombre</label>
+                              <input class="form-control" name="Nombre" value="${h(v.Nombre)}" required>
+                            </div>
+
+                            <div class="form-group">
+                              <label class="form-label">Especie</label>
+                              <input class="form-control" name="EspecieDestinada" value="${h(v.EspecieDestinada)}" required>
+                            </div>
+
+                            <div class="form-group">
+                              <label class="form-label">Refuerzo</label>
+                              <input class="form-control" name="PeriodoRefuerzoSugerido" value="${h(v.PeriodoRefuerzoSugerido || '')}">
+                            </div>
+
+                            <div class="form-group">
+                              <label class="form-label">Dosis</label>
+                              <input class="form-control" name="DosisSugerida" value="${h(v.DosisSugerida || '')}">
+                            </div>
+
+                            <div class="form-group">
+                              <label class="form-label">Vía</label>
+                              <input class="form-control" name="ViaAdministracion" value="${h(v.ViaAdministracion || '')}">
+                            </div>
+
+                            <button type="submit" class="btn-primary">Guardar cambios</button>
+                          </form>
+                        </details>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${(typeof error !== 'undefined' && error) ? `<div class="alert-banner error" role="alert"><span>${h(error)}</span><span class="alert-bell">&#128276;</span></div>` : ''}
+    ${listaErrores.map(e => `<div class="alert-banner error" role="alert"><span>${h(e.msg)}</span><span class="alert-bell">&#128276;</span></div>`).join('')}
+
+    <script>
+      (function () {
+        const btnAbrir = document.getElementById('btn-nueva-vacuna');
+        const btnCerrar = document.getElementById('btn-cancelar-vacuna');
+        const cajaForm = document.getElementById('form-alta-vacuna');
+        if (btnAbrir && cajaForm) {
+          btnAbrir.addEventListener('click', () => {
+            cajaForm.style.display = cajaForm.style.display === 'none' ? 'block' : 'none';
+          });
+        }
+        if (btnCerrar && cajaForm) {
+          btnCerrar.addEventListener('click', () => {
+            cajaForm.style.display = 'none';
+          });
+        }
+      })();
+    </script>
+  `;
+
+  const titulo = 'GESTIÓN DEL CATÁLOGO DE VACUNAS';
+  const tituloPagina = 'GESTIÓN DEL CATÁLOGO DE VACUNAS';
+  const rutaActiva = 'vacunas';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>
