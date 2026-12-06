@@ -10,11 +10,21 @@
     velo.className = 'sidebar-overlay';
     velo.hidden = true;
     document.body.appendChild(velo);
-    var cerrarMenu = function () { menu.classList.remove('abierta'); velo.hidden = true; };
+    var cerrarMenu = function () { menu.classList.remove('abierta'); velo.hidden = true; if (boton) boton.setAttribute('aria-expanded', 'false'); };
+    var layout = document.querySelector('.app-layout');
+    var avisarEstado = function (abierto) { boton.setAttribute('aria-expanded', abierto ? 'true' : 'false'); };
     boton.addEventListener('click', function () {
+      if (window.innerWidth > 768) {
+        // Pantalla grande: oculta o muestra la barra lateral y el contenido ocupa todo el ancho.
+        var oculto = layout.classList.toggle('menu-oculto');
+        avisarEstado(!oculto);
+        return;
+      }
+      // Pantalla pequeña: la barra se abre encima del contenido.
       var abre = !menu.classList.contains('abierta');
       menu.classList.toggle('abierta', abre);
       velo.hidden = !abre;
+      avisarEstado(abre);
     });
     velo.addEventListener('click', cerrarMenu);
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarMenu(); });

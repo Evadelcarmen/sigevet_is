@@ -4,7 +4,7 @@
   <% const _nombre = _usuario.nombre || _usuario.nombrecompleto || 'Usuario'; %>
   <% const _rol = _usuario.rol || ''; %>
   <div class="topbar-title">
-    <span>&#9776;</span>
+    <button type="button" class="menu-toggle" data-menu-toggle aria-label="Mostrar u ocultar el menú" aria-expanded="false">&#9776;</button>
     <span><%= _titulo %></span>
   </div>
   <div class="user-badge">

@@ -585,3 +585,9 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
 :focus-visible { outline: 3px solid var(--sv-slate); outline-offset: 2px; }
 .btn-table-action:disabled, .btn-table-danger:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Botón ☰ en pantalla grande: oculta la barra lateral y el contenido ocupa todo el ancho. */
+.topbar-title .menu-toggle:focus-visible { outline: 2px solid var(--sv-slate); outline-offset: 3px; border-radius: 4px; }
+@media (min-width: 769px) {
+  .app-layout.menu-oculto .sidebar { display: none; }
+}

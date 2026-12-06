@@ -1,0 +1,72 @@
+<%
+  /* UI-28 Registro de cuentas del personal */
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const listaRoles = (typeof roles !== 'undefined' && Array.isArray(roles)) ? roles.filter(r => r !== 'Propietario') : [];
+  const d = (typeof datos !== 'undefined' && datos) ? datos : {};
+  const hayResultado = (typeof resultado !== 'undefined' && resultado);
+
+  const contenido = `
+    <form method="post" action="/administracion/cuentas">
+      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+      <div class="two-cols" style="grid-template-columns: 1fr 1fr;">
+        <div class="card-panel">
+          <h2 class="section-heading">Datos del empleado</h2>
+
+          <div class="form-group">
+            <label class="form-label" for="nombrecompleto">Nombre completo *</label>
+            <input class="form-control" id="nombrecompleto" name="nombrecompleto" maxlength="150" value="${h(d.nombrecompleto)}" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="correo">Correo electrónico *</label>
+            <input class="form-control" id="correo" type="email" name="correo" maxlength="100" value="${h(d.correo)}" required>
+          </div>
+
+          <div class="form-group" data-solo-medico>
+            <label class="form-label" for="cedula">Cédula profesional *</label>
+            <input class="form-control" id="cedula" name="cedula" maxlength="30" value="${h(d.cedula)}">
+          </div>
+
+          <div class="form-group" data-solo-medico>
+            <label class="form-label" for="telefono">Teléfono</label>
+            <input class="form-control" id="telefono" name="telefono" maxlength="20" value="${h(d.telefono)}">
+          </div>
+
+          <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+            El sistema genera una contraseña temporal y la muestra una sola vez al crear la cuenta.
+            La persona deberá cambiarla en su primer ingreso.
+          </p>
+
+          <div class="form-actions">
+            <a class="btn-secondary" href="/administracion/cuentas">Cancelar</a>
+            <button type="submit" class="btn-primary">Crear cuenta</button>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <fieldset class="role-chips">
+            <legend>Rol asignado</legend>
+            ${listaRoles.map(r => `
+              <label class="role-chip">
+                <input type="radio" name="nombreRol" value="${h(r)}" ${d.nombreRol === r ? 'checked' : ''} required>
+                <span>${h(r)}</span>
+              </label>`).join('')}
+          </fieldset>
+        </div>
+      </div>
+    </form>
+
+    ${hayResultado ? `
+      <div class="alert-banner success" role="status">
+        <span>Contraseña temporal (se muestra una sola vez): <strong>${h(resultado.contrasenaTemporal)}</strong>. Entréguela de forma segura a la persona.</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>` : ''}
+
+    <script src="/js/cuentas.js" defer></script>
+  `;
+
+  const titulo = 'REGISTRO DE CUENTAS DEL PERSONAL';
+  const tituloPagina = 'REGISTRO DE CUENTAS DEL PERSONAL';
+  const rutaActiva = 'registro-personal';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>
