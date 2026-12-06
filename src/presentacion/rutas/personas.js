@@ -2,7 +2,7 @@
 'use strict';
 
 const express = require('express');
-const { body } = require('express-validator');
+const { body, query, validationResult } = require('express-validator');
 
 const personasControlador = require('../controladores/personas/personasControlador');
 const { requerirRol, validarCampos } = require('../middleware');
@@ -103,6 +103,123 @@ router.post(
   validarRegistro,
   validarCampos('personas/registro'),
   personasControlador.registrar
+);
+
+
+// Detectar posibles propietarios duplicados antes del registro.
+router.post(
+  '/registro/duplicados',
+  personalAutorizado,
+  [
+    body('correo')
+      .trim()
+      .notEmpty()
+      .withMessage('El correo electrónico es obligatorio.')
+      .isEmail()
+      .withMessage('Ingrese un correo electrónico válido.')
+      .isLength({ max: 100 })
+      .withMessage('El correo no debe superar los 100 caracteres.'),
+
+    body('telefono')
+      .trim()
+      .notEmpty()
+      .withMessage('El teléfono es obligatorio.')
+      .isLength({ max: 20 })
+      .withMessage('El teléfono no debe superar los 20 caracteres.'),
+
+    body('nombrecompleto')
+      .trim()
+      .notEmpty()
+      .withMessage('El nombre completo es obligatorio.')
+      .isLength({ max: 150 })
+      .withMessage('El nombre no debe superar los 150 caracteres.')
+  ],
+  (req, res, next) => {
+    const errores = validationResult(req);
+
+    if (!errores.isEmpty()) {
+      return res.status(400).json({
+        errores: errores.array()
+      });
+    }
+
+    next();
+  },
+  personasControlador.detectarDuplicados
+);
+
+// Validaciones de los filtros de búsqueda UI-06.
+const validarBusqueda = [
+  query('busqueda')
+    .optional()
+    .isString().withMessage('La búsqueda debe ser texto.')
+    .trim()
+    .isLength({ max: 150 }).withMessage('La búsqueda no debe superar los 150 caracteres.'),
+
+  query('nombrePropietario')
+    .optional()
+    .isString().withMessage('El nombre del propietario debe ser texto.')
+    .trim()
+    .isLength({ max: 150 }).withMessage('El nombre no debe superar los 150 caracteres.'),
+
+  query('correo')
+    .optional()
+    .isString().withMessage('El correo debe ser texto.')
+    .trim()
+    .isLength({ max: 100 }).withMessage('El correo no debe superar los 100 caracteres.'),
+
+  query('telefono')
+    .optional()
+    .isString().withMessage('El teléfono debe ser texto.')
+    .trim()
+    .isLength({ max: 20 }).withMessage('El teléfono no debe superar los 20 caracteres.'),
+
+  query('nombrePaciente')
+    .optional()
+    .isString().withMessage('El nombre de la mascota debe ser texto.')
+    .trim()
+    .isLength({ max: 50 }).withMessage('El nombre no debe superar los 50 caracteres.'),
+
+  query('especie')
+    .optional()
+    .isString().withMessage('La especie debe ser texto.')
+    .trim()
+    .isLength({ max: 50 }).withMessage('La especie no debe superar los 50 caracteres.'),
+
+  query('raza')
+    .optional()
+    .isString().withMessage('La raza debe ser texto.')
+    .trim()
+    .isLength({ max: 50 }).withMessage('La raza no debe superar los 50 caracteres.')
+];
+
+// Mostrar la pantalla de búsqueda UI-06.
+router.get(
+  '/busqueda',
+  personalAutorizado,
+  personasControlador.mostrarBusqueda
+);
+
+// Procesar los filtros de búsqueda UI-06.
+router.get(
+  '/busqueda/resultados',
+  personalAutorizado,
+  validarBusqueda,
+  (req, res, next) => {
+    const errores = validationResult(req);
+
+    if (!errores.isEmpty()) {
+      return res.status(400).render('personas/busqueda', {
+        titulo: 'Búsqueda de propietario y paciente',
+        filtros: req.query,
+        resultados: null,
+        errores: errores.array()
+      });
+    }
+
+    next();
+  },
+  personasControlador.buscar
 );
 
 module.exports = router;

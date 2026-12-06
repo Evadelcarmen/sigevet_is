@@ -25,7 +25,7 @@ router.use('/notificaciones', requerirSesion, require('./notificaciones'));
 
 router.use('/personas', requerirSesion, require('./personas'));
 // router.use('/citas', requerirSesion, require('./citas'));
-// router.use('/clinica', requerirSesion, requerirRol(ROLES.MEDICO, ROLES.DIRECTOR), require('./clinica'));
+router.use('/clinica', requerirSesion, requerirRol(ROLES.MEDICO, ROLES.DIRECTOR), require('./clinica'));
 // router.use('/administracion', requerirSesion, requerirRol(ROLES.ADMINISTRADOR), require('./administracion'));
 
 module.exports = router;
