@@ -126,6 +126,38 @@ async function ausencia(idTurno, ausente, actor) {
   });
 }
 
+/** Registra una ausencia (Desde/Hasta/Motivo): marca como ausentes los turnos del veterinario cuyo día cae en el rango. */
+async function registrarAusencia(d, actor) {
+  const idVeterinario = entero(d.idVeterinario);
+  const desde = texto(d.Desde);
+  const hasta = texto(d.Hasta) || desde;
+  const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+  if (!(idVeterinario > 0) || !FECHA.test(desde) || !FECHA.test(hasta)) throw falla('Complete todos los campos obligatorios');
+  const ini = new Date(`${desde}T12:00:00`);
+  const fin = new Date(`${hasta}T12:00:00`);
+  if (Number.isNaN(ini.getTime()) || Number.isNaN(fin.getTime()) || fin < ini) throw falla('La fecha final debe ser posterior o igual a la inicial.');
+  const dias = new Set();
+  for (let f = new Date(ini); f <= fin && dias.size < 7; f.setDate(f.getDate() + 1)) dias.add(DIAS[(f.getDay() + 6) % 7]);
+  return ejecutar(async (cx) => {
+    const turnosVet = (await repo.listarTurnos(cx)).filter((t) => t.idVeterinario === idVeterinario && dias.has(t.DiaSemana));
+    if (turnosVet.length === 0) throw falla('El veterinario no tiene turnos en las fechas indicadas.', 409);
+    for (const t of turnosVet) await repo.marcarAusencia(t.idTurno, true, cx);
+    await auditar(actor, 'AUSENCIA_ACTUALIZADA', 'Turno_del_Veterinario',
+      `Registró ausencia de idVeterinario=${idVeterinario} del ${desde} al ${hasta}${texto(d.Motivo) ? ` (${texto(d.Motivo).slice(0, 150)})` : ''}`, cx);
+    return turnosVet.length;
+  });
+}
+
+/** Citas activas futuras que caen en días de ausencia, por veterinario: { idVeterinario: total }. */
+async function citasAfectadas(turnos) {
+  const filas = await repo.contarCitasActivasPorVeterinario();
+  const dow = { Domingo: 1, Lunes: 2, Martes: 3, 'Miércoles': 4, Jueves: 5, Viernes: 6, 'Sábado': 7 };
+  const ausentes = new Set(turnos.filter((t) => t.EstadoAusencia).map((t) => `${t.idVeterinario}|${dow[t.DiaSemana]}`));
+  const out = {};
+  filas.forEach((f) => { if (ausentes.has(`${f.idVeterinario}|${f.diaSemana}`)) out[f.idVeterinario] = (out[f.idVeterinario] || 0) + Number(f.total); });
+  return out;
+}
+
 // ---------------------------------------------------------------- Servicios (UI-30)
 /** Devuelve [servicios, categorias] para la vista. */
 async function servicios() { return Promise.all([repo.listarServicios(), repo.listarCategorias()]); }
@@ -201,7 +233,7 @@ async function guardarVacuna(d, actor) {
 
 module.exports = {
   cuentas, crearCuenta, cambiarEstadoCuenta,
-  turnos, guardarTurno, ausencia,
+  turnos, guardarTurno, ausencia, registrarAusencia, citasAfectadas,
   servicios, guardarServicio, estadoServicio,
   vacunas, guardarVacuna,
 };

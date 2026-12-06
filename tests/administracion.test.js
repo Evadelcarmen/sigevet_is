@@ -9,6 +9,7 @@ jest.mock('../src/datos/repositorios/administracionRepositorio', () => ({
   crearTurno: jest.fn().mockResolvedValue(12),
   actualizarTurno: jest.fn().mockResolvedValue(1),
   marcarAusencia: jest.fn().mockResolvedValue(1),
+  contarCitasActivasPorVeterinario: jest.fn().mockResolvedValue([]),
   listarCategorias: jest.fn().mockResolvedValue([]),
   listarServicios: jest.fn().mockResolvedValue([]),
   crearServicio: jest.fn().mockResolvedValue(20),

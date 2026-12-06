@@ -11,7 +11,7 @@ jest.mock('../src/datos/repositorios/administracionRepositorio', () => ({
   listarCuentas: jest.fn().mockResolvedValue([{ idUsuario: 2, correo: 'r@c.com', nombrecompleto: 'Rita', Estado: 1, rol: 'Recepcionista' }]),
   cambiarEstadoCuenta: jest.fn().mockResolvedValue(1), crearVeterinario: jest.fn().mockResolvedValue(1),
   listarVeterinarios: jest.fn().mockResolvedValue([{ idVeterinario: 1, nombrecompleto: 'Dra. Vet', cedula: 'C1' }]),
-  listarTurnos: jest.fn().mockResolvedValue([]), crearTurno: jest.fn().mockResolvedValue(5), actualizarTurno: jest.fn().mockResolvedValue(1), marcarAusencia: jest.fn().mockResolvedValue(1),
+  listarTurnos: jest.fn().mockResolvedValue([]), crearTurno: jest.fn().mockResolvedValue(5), actualizarTurno: jest.fn().mockResolvedValue(1), marcarAusencia: jest.fn().mockResolvedValue(1), contarCitasActivasPorVeterinario: jest.fn().mockResolvedValue([]),
   listarCategorias: jest.fn().mockResolvedValue([{ idCategoria: 1, NombreCategoria: 'Consulta General' }]),
   listarServicios: jest.fn().mockResolvedValue([]), crearServicio: jest.fn().mockResolvedValue(9), actualizarServicio: jest.fn().mockResolvedValue(1), estadoServicio: jest.fn().mockResolvedValue(1),
   listarVacunas: jest.fn().mockResolvedValue([]), crearVacuna: jest.fn().mockResolvedValue(3), actualizarVacuna: jest.fn().mockResolvedValue(1),
@@ -48,6 +48,21 @@ describe('/administracion con las vistas reales', () => {
     expect(r.text).not.toContain('[Pendiente]');
   });
 
+  test('el director entra al catalogo de vacunas pero no a las cuentas', async () => {
+    const a = await entrarComo(ROLES.DIRECTOR);
+    expect((await a.get('/administracion/vacunas')).status).toBe(200);
+    expect((await a.get('/administracion/cuentas')).status).toBe(403);
+  });
+
+  test('la pantalla de ausencias y la de registro de cuentas existen como pantallas separadas', async () => {
+    const a = await entrarComo(ROLES.ADMINISTRADOR);
+    for (const ruta of ['ausencias', 'cuentas/nueva']) {
+      const r = await a.get(`/administracion/${ruta}`);
+      expect(r.status).toBe(200);
+      expect(r.text).not.toContain('[Pendiente]');
+    }
+  });
+
   test('un recepcionista no entra a /administracion', async () => {
     const a = await entrarComo(ROLES.RECEPCIONISTA);
     const r = await a.get('/administracion/cuentas');
@@ -73,10 +88,10 @@ describe('/administracion con las vistas reales', () => {
     expect(adminRepo.crearServicio).not.toHaveBeenCalled();
   });
 
-  test('la pantalla de cuentas no ofrece el rol Propietario y marca los campos solo de medico', async () => {
+  test('la pantalla de registro de cuentas no ofrece el rol Propietario y marca los campos solo de medico', async () => {
     const a = await entrarComo(ROLES.ADMINISTRADOR);
-    const r = await a.get('/administracion/cuentas');
-    expect(r.text).not.toContain('<option value="Propietario">');
+    const r = await a.get('/administracion/cuentas/nueva');
+    expect(r.text).not.toContain('value="Propietario"');
     expect(r.text).toContain('data-solo-medico');
     expect(r.text).toContain('/js/cuentas.js');
   });
