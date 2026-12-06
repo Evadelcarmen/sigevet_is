@@ -13,11 +13,18 @@
     var cerrarMenu = function () { menu.classList.remove('abierta'); velo.hidden = true; if (boton) boton.setAttribute('aria-expanded', 'false'); };
     var layout = document.querySelector('.app-layout');
     var avisarEstado = function (abierto) { boton.setAttribute('aria-expanded', abierto ? 'true' : 'false'); };
+    // El estado del menú en pantalla grande se recuerda al cambiar de página.
+    var CLAVE = 'sigevetMenuOculto';
+    var guardar = function (oculto) { try { localStorage.setItem(CLAVE, oculto ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } };
+    try {
+      if (window.innerWidth > 768 && localStorage.getItem(CLAVE) === '1') { layout.classList.add('menu-oculto'); avisarEstado(false); }
+    } catch (_) { /* sin almacenamiento */ }
     boton.addEventListener('click', function () {
       if (window.innerWidth > 768) {
         // Pantalla grande: oculta o muestra la barra lateral y el contenido ocupa todo el ancho.
         var oculto = layout.classList.toggle('menu-oculto');
         avisarEstado(!oculto);
+        guardar(oculto);
         return;
       }
       // Pantalla pequeña: la barra se abre encima del contenido.
@@ -30,6 +37,16 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarMenu(); });
     window.addEventListener('resize', function () { if (window.innerWidth > 768) cerrarMenu(); });
   }
+
+  // Avisos: desaparecen solos a los 6 segundos (10 si muestran una contraseña temporal).
+  Array.prototype.forEach.call(document.querySelectorAll('.alert-banner'), function (aviso) {
+    if (aviso.classList.contains('d-none')) return;
+    var espera = /temporal/i.test(aviso.textContent) ? 10000 : 6000;
+    setTimeout(function () {
+      aviso.style.transition = 'opacity .4s'; aviso.style.opacity = '0';
+      setTimeout(function () { aviso.remove(); }, 450);
+    }, espera);
+  });
 
   // Ventanas modales: <button data-abrir-modal="idDelDialog" [data-llenar='{"Campo":"valor"}'] [data-titulo="..."]>
   // Si trae data-llenar, rellena los campos del formulario del modal (para "Editar").

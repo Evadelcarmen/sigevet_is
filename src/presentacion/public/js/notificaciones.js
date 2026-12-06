@@ -5,12 +5,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = contenedor ? contenedor.dataset.csrf : (csrfMeta ? csrfMeta.getAttribute('content') : '');
   const alerta = document.getElementById('alerta-buzon');
+  var temporizador;
   function mostrar(texto, ok) {
     if (!alerta) return;
     alerta.querySelector('.alerta-texto').textContent = (ok ? '' : 'Aviso: ') + texto;
     alerta.classList.toggle('success', ok);
     alerta.classList.toggle('error', !ok);
-    alerta.classList.remove('d-none');
+    alerta.classList.remove('d-none', 'saliendo');
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { alerta.classList.add('d-none'); }, 6000);
   }
 
   document.querySelectorAll('.btn-marcar-atendida').forEach((boton) => {
