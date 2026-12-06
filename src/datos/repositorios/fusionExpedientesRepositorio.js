@@ -42,6 +42,45 @@ async function buscarExpedienteDePaciente(
   return filas[0] || null;
 }
 
+/**
+ * Obtiene todas las consultas asociadas a un expediente.
+ *
+ * Incluye el nombre del veterinario responsable.
+ * Ordena las consultas de la más reciente a la más antigua.
+ *
+ * No modifica ni elimina registros clínicos.
+ */
+async function obtenerHistorialDeExpediente(
+  { idExpediente },
+  cx = pool
+) {
+  const [filas] = await cx.query(
+    `SELECT
+       c.idConsulta,
+       c.idExpediente,
+       c.idVeterinario,
+       uv.nombrecompleto AS nombreVeterinario,
+       c.FechaHora,
+       c.Peso,
+       c.Signos,
+       c.Diagnostico,
+       c.Tratamiento,
+       c.Recomendaciones,
+       c.FechaSugeridaRevision
+     FROM Consulta c
+     INNER JOIN Veterinario v
+       ON v.idVeterinario = c.idVeterinario
+     INNER JOIN Usuario uv
+       ON uv.idUsuario = v.idUsuario
+     WHERE c.idExpediente = :idExpediente
+     ORDER BY c.FechaHora DESC, c.idConsulta DESC`,
+    { idExpediente }
+  );
+
+  return filas;
+}
+
 module.exports = {
-  buscarExpedienteDePaciente
+  buscarExpedienteDePaciente,
+  obtenerHistorialDeExpediente
 };

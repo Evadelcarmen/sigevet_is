@@ -1,0 +1,17 @@
+<%- include('_inicio', { encabezado: titulo, rutaActiva: ({ resumen: 'antecedentes', historial: 'historial', consulta: 'consulta', vacunacion: 'vacunacion' })[destino] }) %>
+<form class="d-flex gap-2 mb-3" method="get" action="/clinica/pacientes">
+  <input type="hidden" name="destino" value="<%= destino %>">
+  <input class="form-control" name="q" value="<%= q %>" maxlength="100" aria-label="Nombre del paciente o del propietario" placeholder="Nombre del paciente o del propietario">
+  <button class="btn btn-principal">Buscar</button>
+</form>
+<div class="tarjeta table-responsive"><table class="table align-middle">
+  <thead><tr><th>Paciente</th><th>Especie</th><th>Propietario</th><th></th></tr></thead>
+  <tbody>
+    <% if (!pacientes.length) { %><tr><td colspan="4" class="text-muted">No se encontraron pacientes.</td></tr><% } %>
+    <% pacientes.forEach((p) => { %>
+      <tr><td><%= p.Nombre %></td><td><%= p.Especie %></td><td><%= p.propietario %></td>
+        <td><a class="btn btn-sm btn-borde" href="<%= destino === 'historial' ? `/clinica/expedientes/${p.idPaciente}` : `/clinica/pacientes/${p.idPaciente}/${destino}` %>">Seleccionar</a></td></tr>
+    <% }) %>
+  </tbody>
+</table></div>
+<%- include('_fin') %>

@@ -23,10 +23,11 @@ function validarIdentificador(valor, nombreCampo) {
 }
 
 /**
- * UI-15: consultar el expediente clínico de un paciente.
+ * UI-15: consultar el expediente clínico de un paciente
+ * y recuperar todas sus consultas anteriores.
  *
  * Comprueba que el paciente pertenezca al propietario indicado.
- * No modifica el expediente ni las consultas anteriores.
+ * No modifica ni elimina información clínica.
  */
 async function consultarExpediente(datos, actor) {
   if (!actor || !actor.idUsuario) {
@@ -46,6 +47,7 @@ async function consultarExpediente(datos, actor) {
     'del propietario'
   );
 
+  // Buscar el expediente del paciente.
   const expediente = await fusionRepo.buscarExpedienteDePaciente({
     idPaciente,
     idPropietario
@@ -65,7 +67,16 @@ async function consultarExpediente(datos, actor) {
     );
   }
 
-  return expediente;
+  // Recuperar las consultas asociadas al expediente.
+  const consultas = await fusionRepo.obtenerHistorialDeExpediente({
+    idExpediente: expediente.idExpediente
+  });
+
+  // Incorporar el historial al resultado del expediente.
+  return {
+    ...expediente,
+    consultas
+  };
 }
 
 module.exports = {

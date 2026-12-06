@@ -1,0 +1,44 @@
+<%- include('_inicio', { encabezado: 'Agenda y pacientes en espera', rutaActiva: 'agenda-medico' }) %>
+<div id="nuevo-paciente" class="alert info d-none" role="status"><%= MSG.NUEVO_EN_ESPERA %></div>
+<div class="row g-3" id="agenda" data-fecha="<%= fecha %>" data-espera="<%= enEspera.map((c) => c.idCita).join(',') %>"
+     data-firma="<%= citas.map((c) => `${c.idCita}:${c.Estado}:${c.Hora}`).join('|') %>">
+  <section class="col-lg-4">
+    <div class="tarjeta">
+      <h2 class="h6">Pacientes en espera</h2>
+      <% if (!enEspera.length) { %><p class="text-muted mb-0"><%= MSG.SIN_ESPERA %></p><% } %>
+      <% enEspera.forEach((c) => { %>
+        <div class="espera">
+          <strong><%= f.horaLocal(c.Hora) %> · <%= c.paciente %> · <%= c.Especie %></strong>
+          <div class="small"><%= c.servicio %> · <%= c.Motivo %></div>
+          <form method="post" action="/clinica/citas/<%= c.idCita %>/iniciar">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-sm btn-principal mt-2">Iniciar atención</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+  <section class="col-lg-8">
+    <div class="tarjeta">
+      <form class="d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="/clinica/agenda">
+        <div><label class="form-label small" for="fecha">Agenda del día <%= f.fechaLocal(fecha) %></label>
+          <input class="form-control" type="date" id="fecha" name="fecha" value="<%= fecha %>"></div>
+        <button class="btn btn-borde">Consultar</button>
+      </form>
+      <div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Hora</th><th>Paciente</th><th>Servicio</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          <% if (!citas.length) { %><tr><td colspan="5" class="text-muted">No hay citas para la fecha seleccionada.</td></tr><% } %>
+          <% citas.forEach((c) => { %>
+            <tr>
+              <td><%= f.horaLocal(c.Hora) %></td><td><%= c.paciente %></td><td><%= c.servicio %></td>
+              <td><span class="estado estado-<%= c.Estado.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase() %>"><%= c.Estado %></span></td>
+              <td><a class="btn btn-sm btn-borde" href="/clinica/pacientes/<%= c.idPaciente %>/<%= c.Estado === 'En atención' ? 'consulta' : 'resumen' %>"><%= c.Estado === 'En atención' ? 'Registrar consulta' : 'Antecedentes' %></a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+</div>
+<%- include('_fin') %>

@@ -1,9 +1,20 @@
 'use strict';
 // UI-04: marcar un aviso como atendido sin recargar la pagina.
 document.addEventListener('DOMContentLoaded', () => {
+  const contenedor = document.getElementById('buzon');
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-  const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+  const csrfToken = contenedor ? contenedor.dataset.csrf : (csrfMeta ? csrfMeta.getAttribute('content') : '');
   const alerta = document.getElementById('alerta-buzon');
+  var temporizador;
+  function mostrar(texto, ok) {
+    if (!alerta) return;
+    alerta.querySelector('.alerta-texto').textContent = (ok ? '' : 'Aviso: ') + texto;
+    alerta.classList.toggle('success', ok);
+    alerta.classList.toggle('error', !ok);
+    alerta.classList.remove('d-none', 'saliendo');
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { alerta.classList.add('d-none'); }, 6000);
+  }
 
   document.querySelectorAll('.btn-marcar-atendida').forEach((boton) => {
     boton.addEventListener('click', async () => {
@@ -17,19 +28,14 @@ document.addEventListener('DOMContentLoaded', () => {
           credentials: 'same-origin',
         });
         const data = await resp.json().catch(() => ({ ok: false, mensaje: 'No se pudo marcar el aviso.' }));
-        if (alerta) {
-          alerta.textContent = data.mensaje;
-          alerta.classList.toggle('alert-success', !!data.ok);
-          alerta.classList.toggle('alert-danger', !data.ok);
-          alerta.classList.remove('d-none');
-        }
+        mostrar(data.mensaje, !!data.ok);
         if (data.ok) {
-          const tarjeta = document.querySelector(`[data-aviso-id="${CSS.escape(id)}"]`);
-          if (tarjeta) {
-            tarjeta.classList.remove('border-warning');
-            tarjeta.classList.add('border-secondary', 'opacity-75');
-            const insignia = tarjeta.querySelector('.estado-aviso');
-            if (insignia) { insignia.textContent = 'Atendida'; insignia.className = 'estado-aviso badge bg-secondary ms-1'; }
+          const fila = document.querySelector(`[data-aviso-id="${CSS.escape(id)}"]`);
+          if (fila) {
+            const insignia = fila.querySelector('.estado-aviso');
+            if (insignia) { insignia.textContent = 'Atendida'; insignia.className = 'estado-aviso badge badge-muted'; }
+            const principal = fila.querySelector('.btn-accion.principal');
+            if (principal) principal.classList.remove('principal');
           }
           boton.remove();
         } else {
@@ -37,11 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (err) {
         boton.disabled = false;
-        if (alerta) {
-          alerta.textContent = 'No se pudo marcar el aviso. Intente de nuevo.';
-          alerta.classList.replace('alert-success', 'alert-danger');
-          alerta.classList.remove('d-none');
-        }
+        mostrar('No se pudo marcar el aviso. Intente de nuevo.', false);
       }
     });
   });

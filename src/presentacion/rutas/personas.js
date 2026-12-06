@@ -1,4 +1,3 @@
-
 'use strict';
 
 const express = require('express');
@@ -220,6 +219,35 @@ router.get(
     next();
   },
   personasControlador.buscar
+);
+
+// UI-08: transferencia de titularidad de una mascota.
+// Muestra la pantalla de transferencia.
+router.get(
+  '/titularidad',
+  personalAutorizado,
+  personasControlador.mostrarCambioTitularidad
+);
+
+// Procesa la transferencia de titularidad.
+router.post(
+  '/titularidad',
+  personalAutorizado,
+  [
+    body('idPaciente')
+      .isInt({ min: 1 })
+      .withMessage('Seleccione la mascota que desea transferir.'),
+
+    body('idPropietarioNuevo')
+      .isInt({ min: 1 })
+      .withMessage('Seleccione un nuevo propietario válido para completar la transferencia.'),
+
+    body('confirmar')
+      .equals('si')
+      .withMessage('Confirme la transferencia de titularidad para continuar.')
+  ],
+  validarCampos('personas/cambio-titularidad'),
+  personasControlador.cambiarTitularidad
 );
 
 module.exports = router;

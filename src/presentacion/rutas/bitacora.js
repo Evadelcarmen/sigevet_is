@@ -15,7 +15,13 @@ router.get('/', requerirRol(ROLES.DIRECTOR, ROLES.ADMINISTRADOR), async (req, re
       bitacora.consultar({ idUsuario: Number(usuario) || undefined, desde: inicio, hasta: fin, tipoEvento: tipo, limite: 100 }),
       bitacora.tipos(),
     ]);
-    renderizar(res, next, 'reportes/bitacora', { eventos, tipos, filtros: { usuario, inicio, fin, tipo } });
+    renderizar(res, next, 'reportes/bitacora', {
+      eventos,
+      tipos,
+      filtros: { usuario, inicio, fin, tipo },
+      rutaActiva: 'bitacora',
+      tituloPagina: 'BITÁCORA DE AUDITORÍA',
+    });
   } catch (err) { next(err); }
 });
 

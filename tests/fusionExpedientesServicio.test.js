@@ -2,7 +2,8 @@
 'use strict';
 
 jest.mock('../src/datos/repositorios/fusionExpedientesRepositorio', () => ({
-  buscarExpedienteDePaciente: jest.fn()
+  buscarExpedienteDePaciente: jest.fn(),
+  obtenerHistorialDeExpediente: jest.fn()
 }));
 
 const fusionRepo = require('../src/datos/repositorios/fusionExpedientesRepositorio');
@@ -21,13 +22,30 @@ describe('fusionExpedientesServicio', () => {
     idExpediente: 10
   };
 
+  const consultasEjemplo = [
+    {
+      idConsulta: 1,
+      idExpediente: 10,
+      idVeterinario: 3,
+      nombreVeterinario: 'Ana Lopez',
+      Diagnostico: 'Revisión general',
+      Tratamiento: 'Ninguno'
+    }
+  ];
+
   beforeEach(() => {
     jest.clearAllMocks();
+
+    fusionRepo.obtenerHistorialDeExpediente.mockResolvedValue([]);
   });
 
-  test('consulta correctamente el expediente del paciente', async () => {
+  test('consulta correctamente el expediente y su historial', async () => {
     fusionRepo.buscarExpedienteDePaciente.mockResolvedValue(
       expedienteEjemplo
+    );
+
+    fusionRepo.obtenerHistorialDeExpediente.mockResolvedValue(
+      consultasEjemplo
     );
 
     const resultado = await fusionServicio.consultarExpediente(
@@ -38,10 +56,18 @@ describe('fusionExpedientesServicio', () => {
       actor
     );
 
-    expect(resultado).toEqual(expedienteEjemplo);
+    expect(resultado).toEqual({
+      ...expedienteEjemplo,
+      consultas: consultasEjemplo
+    });
+
     expect(fusionRepo.buscarExpedienteDePaciente).toHaveBeenCalledWith({
       idPaciente: 1,
       idPropietario: 2
+    });
+
+    expect(fusionRepo.obtenerHistorialDeExpediente).toHaveBeenCalledWith({
+      idExpediente: 10
     });
   });
 
@@ -59,6 +85,7 @@ describe('fusionExpedientesServicio', () => {
     });
 
     expect(fusionRepo.buscarExpedienteDePaciente).not.toHaveBeenCalled();
+    expect(fusionRepo.obtenerHistorialDeExpediente).not.toHaveBeenCalled();
   });
 
   test('rechaza un identificador de paciente inválido', async () => {
@@ -107,6 +134,8 @@ describe('fusionExpedientesServicio', () => {
     ).rejects.toMatchObject({
       status: 404
     });
+
+    expect(fusionRepo.obtenerHistorialDeExpediente).not.toHaveBeenCalled();
   });
 
   test('devuelve error 409 si el paciente no tiene expediente', async () => {
@@ -126,14 +155,18 @@ describe('fusionExpedientesServicio', () => {
     ).rejects.toMatchObject({
       status: 409
     });
+
+    expect(fusionRepo.obtenerHistorialDeExpediente).not.toHaveBeenCalled();
   });
 
-  test('no modifica el expediente ni las consultas anteriores', async () => {
+  test('devuelve una lista vacía cuando el expediente no tiene consultas', async () => {
     fusionRepo.buscarExpedienteDePaciente.mockResolvedValue(
       expedienteEjemplo
     );
 
-    await fusionServicio.consultarExpediente(
+    fusionRepo.obtenerHistorialDeExpediente.mockResolvedValue([]);
+
+    const resultado = await fusionServicio.consultarExpediente(
       {
         idPaciente: 1,
         idPropietario: 2
@@ -141,6 +174,32 @@ describe('fusionExpedientesServicio', () => {
       actor
     );
 
+    expect(resultado.consultas).toEqual([]);
+  });
+
+  test('no modifica el expediente ni las consultas anteriores', async () => {
+    fusionRepo.buscarExpedienteDePaciente.mockResolvedValue(
+      expedienteEjemplo
+    );
+
+    fusionRepo.obtenerHistorialDeExpediente.mockResolvedValue(
+      consultasEjemplo
+    );
+
+    const resultado = await fusionServicio.consultarExpediente(
+      {
+        idPaciente: 1,
+        idPropietario: 2
+      },
+      actor
+    );
+
+    expect(resultado).toEqual({
+      ...expedienteEjemplo,
+      consultas: consultasEjemplo
+    });
+
     expect(fusionRepo.buscarExpedienteDePaciente).toHaveBeenCalledTimes(1);
+    expect(fusionRepo.obtenerHistorialDeExpediente).toHaveBeenCalledTimes(1);
   });
 });
