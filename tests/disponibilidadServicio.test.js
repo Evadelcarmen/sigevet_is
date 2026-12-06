@@ -1,14 +1,19 @@
 'use strict';
 jest.mock('../src/datos/repositorios/citasRepositorio', () => ({ listarOcupadasDelDia: jest.fn() }));
+jest.mock('../src/datos/repositorios/administracionRepositorio', () => ({ listarTurnos: jest.fn() }));
 
 const citasRepo = require('../src/datos/repositorios/citasRepositorio');
+const adminRepo = require('../src/datos/repositorios/administracionRepositorio');
 const { disponibilidad, validarHorarioCita } = require('../src/logica/citas/disponibilidadServicio');
 const { MENSAJES } = require('../src/logica/citas/disponibilidad');
 
 const turnos = [{ DiaSemana: 'jueves', HoraInicio: '09:00:00', HoraFin: '10:30:00', EstadoAusencia: 0 }];
 const ahora = new Date('2026-12-01T08:00:00-06:00');
 
-beforeEach(() => citasRepo.listarOcupadasDelDia.mockReset());
+beforeEach(() => {
+  citasRepo.listarOcupadasDelDia.mockReset();
+  adminRepo.listarTurnos.mockReset();
+});
 
 describe('disponibilidad', () => {
   test('combina turnos y citas ocupadas', async () => {
@@ -25,8 +30,25 @@ describe('disponibilidad', () => {
     expect(citasRepo.listarOcupadasDelDia).toHaveBeenCalledWith(3, '2026-12-10', cx);
   });
 
-  test('sin turnos conectados avisa que falta lo de B', async () => {
-    await expect(disponibilidad(3, '2026-12-10', 30, { ahora })).rejects.toThrow('administracion.turnos');
+  test('sin turnos inyectados los lee de B y solo usa los del veterinario', async () => {
+    citasRepo.listarOcupadasDelDia.mockResolvedValue([]);
+    adminRepo.listarTurnos.mockResolvedValue([
+      { idVeterinario: 3, DiaSemana: 'Jueves', HoraInicio: '09:00:00', HoraFin: '10:30:00', EstadoAusencia: 0 },
+      { idVeterinario: 9, DiaSemana: 'Jueves', HoraInicio: '14:00:00', HoraFin: '16:00:00', EstadoAusencia: 0 },
+    ]);
+    const huecos = await disponibilidad(3, '2026-12-10', 30, { ahora });
+    expect(huecos).toContain('09:00');
+    expect(huecos).not.toContain('14:00');
+    expect(adminRepo.listarTurnos).toHaveBeenCalledWith(undefined);
+  });
+
+  test('un turno con ausencia no genera huecos', async () => {
+    citasRepo.listarOcupadasDelDia.mockResolvedValue([]);
+    adminRepo.listarTurnos.mockResolvedValue([
+      { idVeterinario: 3, DiaSemana: 'Jueves', HoraInicio: '09:00:00', HoraFin: '10:30:00', EstadoAusencia: 1 },
+    ]);
+    const huecos = await disponibilidad(3, '2026-12-10', 30, { ahora });
+    expect(huecos).toEqual([]);
   });
 });
 

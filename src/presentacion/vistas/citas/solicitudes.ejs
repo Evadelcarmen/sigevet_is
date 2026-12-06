@@ -1,0 +1,74 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const listaCitas = (typeof citas !== "undefined" && Array.isArray(citas)) ? citas : [];
+
+  // Fechas en formato local DD/MM/AAAA (sin usar la hora del navegador).
+  const fmtFecha = (f) => {
+    const s = f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
+    const [a, m, d] = s.split('-');
+    return (a && m && d) ? `${d}/${m}/${a}` : h(s);
+  };
+  const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
+
+  const titulo = 'SOLICITUDES DE CITAS';
+  const tituloPagina = 'SOLICITUDES DE CITAS';
+  const rutaActiva = 'solicitudes';
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Solicitudes pendientes</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Confirme o rechace las solicitudes enviadas por los propietarios.
+      </p>
+
+      <div style="overflow-x: auto;">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Mascota</th>
+              <th>Propietario</th>
+              <th>Servicio</th>
+              <th>Veterinario</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaCitas.length === 0
+              ? '<tr><td colspan="7">No hay solicitudes pendientes.</td></tr>'
+              : listaCitas.map(c => `
+                <tr>
+                  <td>${fmtFecha(c.Fecha)}</td>
+                  <td>${fmtHora(c.Hora)}</td>
+                  <td>${h(c.paciente ?? c.nombrePaciente ?? '')}</td>
+                  <td>${h(c.propietario ?? c.nombrePropietario ?? '')}</td>
+                  <td>${h(c.servicio ?? c.nombreServicio ?? '')}</td>
+                  <td>${h(c.medico ?? c.veterinario ?? '')}</td>
+                  <td>
+                    <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
+                      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                      <input type="hidden" name="volver" value="/citas/solicitudes">
+                      <input type="hidden" name="nuevoEstado" value="Confirmada">
+                      <button type="submit" class="btn-primary">Confirmar</button>
+                    </form>
+                    <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
+                      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                      <input type="hidden" name="volver" value="/citas/solicitudes">
+                      <input type="hidden" name="nuevoEstado" value="Cancelada">
+                      <input class="form-control" type="text" name="motivo" placeholder="Motivo del rechazo" required maxlength="250" style="display:inline-block; width:180px;">
+                      <button type="submit" class="btn-primary">Rechazar</button>
+                    </form>
+                  </td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

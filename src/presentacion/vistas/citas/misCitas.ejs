@@ -1,0 +1,59 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const listaCitas = (typeof citas !== "undefined" && Array.isArray(citas)) ? citas : [];
+  const fmtFecha = (f) => {
+    const s = f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
+    const [a, m, d] = s.split('-');
+    return (a && m && d) ? `${d}/${m}/${a}` : h(s);
+  };
+  const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
+  const cancelables = ['Solicitada', 'Confirmada'];
+
+  const titulo = 'MIS CITAS';
+  const tituloPagina = 'MIS CITAS';
+  const rutaActiva = 'mis-citas';
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Mis citas</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Consulte el estado de sus citas. <a href="/citas/solicitar">Solicitar una nueva cita</a>.
+      </p>
+      <div style="overflow-x: auto;">
+        <table class="sv-table">
+          <thead>
+            <tr><th>Fecha</th><th>Hora</th><th>Mascota</th><th>Servicio</th><th>Veterinario</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            ${listaCitas.length === 0
+              ? '<tr><td colspan="7">Aún no tiene citas registradas.</td></tr>'
+              : listaCitas.map(c => `
+                <tr>
+                  <td>${fmtFecha(c.Fecha)}</td>
+                  <td>${fmtHora(c.Hora)}</td>
+                  <td>${h(c.paciente ?? c.nombrePaciente ?? '')}</td>
+                  <td>${h(c.servicio ?? c.nombreServicio ?? '')}</td>
+                  <td>${h(c.medico ?? c.veterinario ?? '')}</td>
+                  <td>${h(c.Estado)}</td>
+                  <td>
+                    <a href="/citas/${h(c.idCita)}">Ver</a>
+                    ${cancelables.includes(c.Estado) ? `
+                      <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
+                        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                        <input type="hidden" name="volver" value="/citas/mis-citas">
+                        <input type="hidden" name="nuevoEstado" value="Cancelada">
+                        <input class="form-control" type="text" name="motivo" placeholder="Motivo" required maxlength="250" style="display:inline-block; width:150px;">
+                        <button type="submit" class="btn-primary">Cancelar</button>
+                      </form>` : ''}
+                  </td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

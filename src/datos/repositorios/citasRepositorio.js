@@ -29,12 +29,15 @@ const SELECT_CITA = `
          c.Motivo, c.Estado,
          p.Nombre AS paciente,
          s.Nombre AS servicio, s.DuracionEstimada AS duracion,
-         uv.nombrecompleto AS medico
+         uv.nombrecompleto AS medico,
+         up.nombrecompleto AS propietario
     FROM Cita c
     INNER JOIN Paciente    p  ON p.idPaciente    = c.idPaciente
     INNER JOIN Servicio    s  ON s.idServicio    = c.idServicio
     INNER JOIN Veterinario v  ON v.idVeterinario = c.idVeterinario
-    INNER JOIN Usuario     uv ON uv.idUsuario    = v.idUsuario`;
+    INNER JOIN Usuario     uv ON uv.idUsuario    = v.idUsuario
+    INNER JOIN Propietario pr ON pr.idPropietario = c.idPropietario
+    INNER JOIN Usuario     up ON up.idUsuario    = pr.idUsuario`;
 
 async function buscarPorId(idCita, cx = pool) {
   const [filas] = await cx.query(`${SELECT_CITA} WHERE c.idCita = :idCita LIMIT 1`, { idCita });
@@ -190,7 +193,32 @@ async function buscarPacienteBasico(idPaciente, cx = pool) {
     { idPaciente });
   return filas[0] || null;
 }
-
+// Mascotas de un propietario, para el selector del formulario de cita.
+async function listarPacientesDePropietario(idPropietario, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT idPaciente, idPropietario, Nombre AS nombre, Especie AS especie, Raza AS raza
+       FROM Paciente
+      WHERE idPropietario = :idPropietario
+      ORDER BY Nombre`,
+    { idPropietario });
+  return filas;
+}
+// Busqueda de mascotas para recepcion: por nombre de mascota, de propietario, correo o telefono.
+async function buscarPacientesParaCita(texto, cx = pool) {
+  const q = String(texto || '').trim();
+  if (q.length < 2) return [];
+  const [filas] = await cx.query(
+    `SELECT p.idPaciente, p.Nombre AS nombre, p.Especie AS especie, p.Raza AS raza,
+            pr.idPropietario, u.nombrecompleto AS propietario
+       FROM Paciente p
+       INNER JOIN Propietario pr ON pr.idPropietario = p.idPropietario
+       INNER JOIN Usuario u ON u.idUsuario = pr.idUsuario
+      WHERE p.Nombre LIKE :q OR u.nombrecompleto LIKE :q OR u.correo LIKE :q OR pr.telefono LIKE :q
+      ORDER BY u.nombrecompleto, p.Nombre
+      LIMIT 20`,
+    { q: `%${q}%` });
+  return filas;
+}
 module.exports = {
   ESTADO,
   ESTADOS_QUE_OCUPAN,
@@ -206,4 +234,6 @@ module.exports = {
   identidadDeUsuario,
   buscarServicio,
   buscarPacienteBasico,
+  listarPacientesDePropietario,
+  buscarPacientesParaCita,
 };

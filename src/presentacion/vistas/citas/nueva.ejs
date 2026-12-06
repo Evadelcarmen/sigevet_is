@@ -1,0 +1,153 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const lista = (nombre) => (typeof locals !== "undefined" && Array.isArray(locals[nombre])) ? locals[nombre] : [];
+  const listaVeterinarios = lista('veterinarios');
+  const listaServicios = lista('servicios');
+  const listaPacientes = lista('pacientes');
+  const listaErrores = lista('errores');
+  const d = (typeof datos !== "undefined" && datos) ? datos : {};
+
+  const esPropietario = ((typeof usuario !== "undefined" && usuario && usuario.rol) || '').toLowerCase() === 'propietario';
+  const titulo = esPropietario ? 'SOLICITAR CITA' : 'REGISTRAR CITA';
+  const tituloPagina = titulo;
+  const rutaActiva = esPropietario ? 'solicitar-cita' : 'registrar-cita';
+  const accion = esPropietario ? '/citas/solicitar' : '/citas/nueva';
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">${esPropietario ? 'Solicitar cita' : 'Registrar cita'}</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        ${esPropietario
+          ? 'Su solicitud quedará pendiente hasta que la recepción la confirme.'
+          : 'La cita registrada por recepción queda confirmada de inmediato.'}
+      </p>
+
+      ${listaErrores.length ? `
+        <div class="alert-banner error" role="alert">
+          <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
+          <span class="alert-bell">&#128276;</span>
+        </div>` : ''}
+
+      <form method="post" action="${accion}">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+
+          ${esPropietario ? `
+            <div class="form-group">
+              <label class="form-label" for="idPaciente">Mascota</label>
+              <select class="form-control" id="idPaciente" name="idPaciente" required>
+                <option value="">Seleccione una mascota</option>
+                ${listaPacientes.map(p => `<option value="${h(p.idPaciente)}" ${String(d.idPaciente) === String(p.idPaciente) ? 'selected' : ''}>${h(p.nombre)}${p.especie ? ' · ' + h(p.especie) : ''}</option>`).join('')}
+              </select>
+            </div>
+          ` : `
+            <div class="form-group">
+              <label class="form-label" for="busquedaPaciente">Buscar mascota o propietario</label>
+              <input class="form-control" id="busquedaPaciente" type="text" autocomplete="off" placeholder="Nombre, correo o teléfono (mínimo 2 letras)">
+              <select class="form-control" id="idPaciente" name="idPaciente" required style="margin-top: 8px;">
+                <option value="">Busque y seleccione una mascota</option>
+              </select>
+            </div>
+          `}
+
+          <div class="form-group">
+            <label class="form-label" for="idServicio">Servicio</label>
+            <select class="form-control" id="idServicio" name="idServicio" required>
+              <option value="">Seleccione un servicio</option>
+              ${listaServicios.map(s => {
+                const idS = s.idServicio ?? s.id ?? '';
+                const nom = s.nombre || s.Nombre || ('Servicio #' + idS);
+                return `<option value="${h(idS)}" ${String(d.idServicio) === String(idS) ? 'selected' : ''}>${h(nom)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="idVeterinario">Veterinario</label>
+            <select class="form-control" id="idVeterinario" name="idVeterinario" required>
+              <option value="">Seleccione un veterinario</option>
+              ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(d.idVeterinario) === String(v.idVeterinario) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fecha">Fecha</label>
+            <input class="form-control" id="fecha" type="date" name="fecha" value="${h(d.fecha)}" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="hora">Horarios disponibles</label>
+            <select class="form-control" id="hora" name="hora" required>
+              <option value="">Elija servicio, veterinario y fecha</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 8px;">
+          <label class="form-label" for="motivo">Motivo (opcional)</label>
+          <textarea class="form-control" id="motivo" name="motivo" rows="3" maxlength="250">${h(d.motivo)}</textarea>
+        </div>
+
+        <div style="margin-top: 8px;">
+          <button type="submit" class="btn-primary">${esPropietario ? 'Enviar solicitud' : 'Registrar cita'}</button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      (function () {
+        var servicio = document.getElementById('idServicio');
+        var vet = document.getElementById('idVeterinario');
+        var fecha = document.getElementById('fecha');
+        var hora = document.getElementById('hora');
+
+        function cargarHorarios() {
+          if (!servicio.value || !vet.value || !fecha.value) return;
+          hora.innerHTML = '<option value="">Consultando...</option>';
+          var url = '/citas/disponibilidad?idServicio=' + encodeURIComponent(servicio.value)
+            + '&idVeterinario=' + encodeURIComponent(vet.value)
+            + '&fecha=' + encodeURIComponent(fecha.value);
+          fetch(url, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              var huecos = (j && j.huecos) || [];
+              if (!huecos.length) { hora.innerHTML = '<option value="">Sin horarios disponibles</option>'; return; }
+              hora.innerHTML = '<option value="">Seleccione una hora</option>' + huecos.map(function (x) {
+                return '<option value="' + x + '">' + x + '</option>';
+              }).join('');
+            })
+            .catch(function () { hora.innerHTML = '<option value="">No se pudieron cargar los horarios</option>'; });
+        }
+        [servicio, vet, fecha].forEach(function (el) { el.addEventListener('change', cargarHorarios); });
+
+        var buscador = document.getElementById('busquedaPaciente');
+        if (buscador) {
+          var select = document.getElementById('idPaciente');
+          var temporizador = null;
+          buscador.addEventListener('input', function () {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(function () {
+              var q = buscador.value.trim();
+              if (q.length < 2) return;
+              fetch('/citas/pacientes?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                  var ps = (j && j.pacientes) || [];
+                  if (!ps.length) { select.innerHTML = '<option value="">Sin resultados</option>'; return; }
+                  select.innerHTML = ps.map(function (p) {
+                    var t = p.nombre + ' (' + p.propietario + ')';
+                    return '<option value="' + p.idPaciente + '">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+                  }).join('');
+                });
+            }, 300);
+          });
+        }
+      })();
+    </script>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

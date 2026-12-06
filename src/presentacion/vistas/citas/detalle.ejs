@@ -1,0 +1,104 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const lista = (n) => (typeof locals !== "undefined" && Array.isArray(locals[n])) ? locals[n] : [];
+  const listaVeterinarios = lista('veterinarios');
+  const listaServicios = lista('servicios');
+  const listaErrores = lista('errores');
+  const siguientes = lista('estadosSiguientes');
+  const c = (typeof cita !== "undefined" && cita) ? cita : null;
+  const rol = ((typeof usuario !== "undefined" && usuario && usuario.rol) || '').toLowerCase();
+  const esRecepcion = rol === 'recepcionista';
+  const puedeModificar = c && ['Solicitada', 'Confirmada'].includes(c.Estado) && (esRecepcion || rol === 'propietario');
+
+  const fmtFecha = (f) => {
+    const s = f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
+    const [a, m, d] = s.split('-');
+    return (a && m && d) ? `${d}/${m}/${a}` : h(s);
+  };
+  const isoFecha = (f) => f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
+  const hora = (t) => String(t ?? '').slice(0, 5);
+
+  const titulo = 'DETALLE DE CITA';
+  const tituloPagina = 'DETALLE DE CITA';
+  const rutaActiva = rol === 'propietario' ? 'mis-citas' : 'agenda';
+
+  const contenido = !c ? `
+    <div class="card-panel">
+      <h2 class="section-heading">Detalle de cita</h2>
+      ${listaErrores.length ? `<p>${listaErrores.map(e => h(e.msg)).join(' ')}</p>` : ''}
+      <p>Vuelva a abrir la cita desde la <a href="/citas/${rol === 'propietario' ? 'mis-citas' : 'agenda'}">lista de citas</a>.</p>
+    </div>
+  ` : `
+    <div class="card-panel">
+      <h2 class="section-heading">Cita #${h(c.idCita)}</h2>
+      ${listaErrores.length ? `
+        <div class="alert-banner error" role="alert">
+          <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
+          <span class="alert-bell">&#128276;</span>
+        </div>` : ''}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px;">
+        <div><strong>Fecha</strong><br>${fmtFecha(c.Fecha)}</div>
+        <div><strong>Hora</strong><br>${h(hora(c.Hora))}</div>
+        <div><strong>Mascota</strong><br>${h(c.paciente ?? c.nombrePaciente ?? '')}</div>
+        <div><strong>Propietario</strong><br>${h(c.propietario ?? c.nombrePropietario ?? '')}</div>
+        <div><strong>Servicio</strong><br>${h(c.servicio ?? c.nombreServicio ?? '')}</div>
+        <div><strong>Veterinario</strong><br>${h(c.medico ?? c.veterinario ?? '')}</div>
+        <div><strong>Estado</strong><br>${h(c.Estado)}</div>
+        <div><strong>Motivo</strong><br>${h(c.Motivo || '—')}</div>
+      </div>
+
+      ${siguientes.length ? `
+        <h3 class="section-heading">Cambiar estado</h3>
+        ${siguientes.map(e => `
+          <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline-block; margin-right:8px;">
+            <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+            <input type="hidden" name="nuevoEstado" value="${h(e)}">
+            ${e === 'Cancelada' ? '<input class="form-control" type="text" name="motivo" placeholder="Motivo" required maxlength="250" style="display:inline-block; width:180px;">' : ''}
+            <button type="submit" class="btn-primary">${h(e)}</button>
+          </form>`).join('')}
+      ` : ''}
+    </div>
+
+    ${puedeModificar ? `
+    <div class="card-panel">
+      <h3 class="section-heading">Reprogramar cita</h3>
+      <form method="post" action="/citas/${h(c.idCita)}/modificar">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="fecha">Fecha</label>
+            <input class="form-control" id="fecha" type="date" name="fecha" value="${h(isoFecha(c.Fecha))}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hora">Hora</label>
+            <input class="form-control" id="hora" type="time" name="hora" step="900" value="${h(hora(c.Hora))}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="idServicio">Servicio</label>
+            <select class="form-control" id="idServicio" name="idServicio">
+              ${listaServicios.map(s => {
+                const idS = s.idServicio ?? s.id ?? '';
+                return `<option value="${h(idS)}" ${String(idS) === String(c.idServicio) ? 'selected' : ''}>${h(s.nombre || s.Nombre || ('Servicio #' + idS))}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          ${esRecepcion ? `
+          <div class="form-group">
+            <label class="form-label" for="idVeterinario">Veterinario</label>
+            <select class="form-control" id="idVeterinario" name="idVeterinario">
+              ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(v.idVeterinario) === String(c.idVeterinario) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+            </select>
+          </div>` : ''}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="motivo">Motivo</label>
+          <textarea class="form-control" id="motivo" name="motivo" rows="2" maxlength="250">${h(c.Motivo)}</textarea>
+        </div>
+        <button type="submit" class="btn-primary">Guardar cambios</button>
+      </form>
+    </div>` : ''}
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

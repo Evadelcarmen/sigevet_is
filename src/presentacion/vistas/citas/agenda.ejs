@@ -1,0 +1,75 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const lista = (n) => (typeof locals !== "undefined" && Array.isArray(locals[n])) ? locals[n] : [];
+  const listaCitas = lista('citas');
+  const listaVeterinarios = lista('veterinarios');
+  const siguientes = (typeof estadosSiguientes === "function") ? estadosSiguientes : () => [];
+  const fechaSel = (typeof fecha !== "undefined" && fecha) ? String(fecha).slice(0, 10) : '';
+  const vetSel = (typeof idVeterinario !== "undefined" && idVeterinario) ? String(idVeterinario) : '';
+  const rol = ((typeof usuario !== "undefined" && usuario && usuario.rol) || '').toLowerCase();
+  const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
+  const [fa, fm, fd] = fechaSel.split('-');
+  const fechaLocal = (fa && fm && fd) ? `${fd}/${fm}/${fa}` : '';
+
+  const titulo = 'AGENDA MÉDICA';
+  const tituloPagina = 'AGENDA MÉDICA';
+  const rutaActiva = 'agenda';
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Agenda del ${h(fechaLocal)}</h2>
+
+      <form method="get" action="/citas/agenda" style="margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end;">
+          <div class="form-group">
+            <label class="form-label" for="fecha">Fecha</label>
+            <input class="form-control" id="fecha" type="date" name="fecha" value="${h(fechaSel)}">
+          </div>
+          ${rol === 'medico' ? '' : `
+          <div class="form-group">
+            <label class="form-label" for="idVeterinario">Veterinario</label>
+            <select class="form-control" id="idVeterinario" name="idVeterinario">
+              <option value="">Todos</option>
+              ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(v.idVeterinario) === vetSel ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+            </select>
+          </div>`}
+          <div class="form-group"><button type="submit" class="btn-primary">Ver agenda</button></div>
+        </div>
+      </form>
+
+      <div style="overflow-x: auto;">
+        <table class="sv-table">
+          <thead><tr><th>Hora</th><th>Mascota</th><th>Propietario</th><th>Servicio</th><th>Veterinario</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${listaCitas.length === 0
+              ? '<tr><td colspan="7">No hay citas para esta fecha.</td></tr>'
+              : listaCitas.map(c => `
+                <tr>
+                  <td>${fmtHora(c.Hora)}</td>
+                  <td>${h(c.paciente ?? c.nombrePaciente ?? '')}</td>
+                  <td>${h(c.propietario ?? c.nombrePropietario ?? '')}</td>
+                  <td>${h(c.servicio ?? c.nombreServicio ?? '')}</td>
+                  <td>${h(c.medico ?? c.veterinario ?? '')}</td>
+                  <td>${h(c.Estado)}</td>
+                  <td>
+                    <a href="/citas/${h(c.idCita)}">Ver</a>
+                    ${(siguientes(c.Estado) || []).map(e => `
+                      <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
+                        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                        <input type="hidden" name="volver" value="/citas/agenda">
+                        <input type="hidden" name="nuevoEstado" value="${h(e)}">
+                        ${e === 'Cancelada' ? '<input class="form-control" type="text" name="motivo" placeholder="Motivo" required maxlength="250" style="display:inline-block; width:140px;">' : ''}
+                        <button type="submit" class="btn-primary">${h(e)}</button>
+                      </form>`).join('')}
+                  </td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>
