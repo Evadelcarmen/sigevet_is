@@ -1,1 +1,141 @@
-<% const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c])); const contenido = `<section class="page-heading"><div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Cuentas de usuario</h1><p>Crear cuentas de personal y activar o desactivar accesos.</p></div></section>${(typeof error !== 'undefined' && error)?`<div class="alert alert-danger">${h(error)}</div>`:''}${(typeof resultado !== 'undefined' && resultado)?`<div class="alert alert-success">Cuenta creada. Contraseña temporal (mostrar una sola vez): <strong>${h(resultado.contrasenaTemporal)}</strong>. Entréguela de forma segura al usuario.</div>`:''}<section class="panel-card"><h2>Nueva cuenta</h2><form method="post" action="/administracion/cuentas" class="form-grid"><input type="hidden" name="_csrf" value="${csrfToken}"><label>Nombre completo<input name="nombrecompleto" maxlength="150" required></label><label>Correo electrónico<input type="email" name="correo" maxlength="100" required></label><label>Rol<select name="nombreRol" id="nombreRol" required>${(locals.roles||[]).filter(x=>x!=='Propietario').map(x=>`<option value="${h(x)}">${h(x)}</option>`).join('')}</select></label><label data-solo-medico>Cédula profesional<input name="cedula" maxlength="30"></label><label data-solo-medico>Teléfono<input name="telefono" maxlength="20"></label><small class="table-sub span-2">Las cuentas de propietarios las crea Recepción desde Personas.</small><div class="form-actions"><button class="btn btn-primary">Crear cuenta</button></div></form></section><section class="panel-card"><h2>Cuentas registradas</h2><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${(locals.cuentas||[]).map(u=>`<tr><td>${h(u.nombrecompleto)}</td><td>${h(u.correo)}</td><td>${h(u.rol)}</td><td><span class="status ${u.Estado?'active':'inactive'}">${u.Estado?'Activa':'Inactiva'}</span></td><td><form method="post" action="/administracion/cuentas/${u.idUsuario}/estado"><input type="hidden" name="_csrf" value="${csrfToken}"><input type="hidden" name="Estado" value="${u.Estado?'0':'1'}"><button class="btn btn-small ${u.Estado?'btn-danger':'btn-outline'}">${u.Estado?'Desactivar':'Activar'}</button></form></td></tr>`).join('')||'<tr><td colspan="5">No hay cuentas registradas.</td></tr>'}</tbody></table></div></section><script src="/js/cuentas.js" defer></script>` + `${(typeof errores !== 'undefined' && errores||[]).map(e=>`<div class=\"alert alert-danger\">${h(e.msg)}</div>`).join('')}`; const titulo='Administración de cuentas'; %><%- include('../parciales/pagina',{contenido,titulo}) %>
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaRoles = (typeof locals !== "undefined" && Array.isArray(locals.roles))
+    ? locals.roles
+    : ((typeof roles !== "undefined" && Array.isArray(roles)) ? roles : []);
+
+  const listaCuentas = (typeof locals !== "undefined" && Array.isArray(locals.cuentas))
+    ? locals.cuentas
+    : ((typeof cuentas !== "undefined" && Array.isArray(cuentas)) ? cuentas : []);
+
+  const listaErrores = (typeof errores !== "undefined" && Array.isArray(errores)) ? errores : [];
+  const tieneResultado = (typeof resultado !== "undefined" && resultado);
+  const tieneError = (typeof error !== "undefined" && error);
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Nueva cuenta de personal</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Crear cuentas de personal y asignar rol. Las cuentas de propietarios las crea Recepción desde Personas.
+      </p>
+
+      <form method="post" action="/administracion/cuentas">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="nombrecompleto">Nombre completo</label>
+            <input class="form-control" id="nombrecompleto" name="nombrecompleto" maxlength="150" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="correo">Correo electrónico</label>
+            <input class="form-control" id="correo" type="email" name="correo" maxlength="100" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="nombreRol">Rol</label>
+            <select class="form-control" name="nombreRol" id="nombreRol" required>
+              ${listaRoles.filter(x => x !== 'Propietario').map(x => `<option value="${h(x)}">${h(x)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="form-group" data-solo-medico>
+            <label class="form-label" for="cedula">Cédula profesional</label>
+            <input class="form-control" id="cedula" name="cedula" maxlength="30">
+          </div>
+
+          <div class="form-group" data-solo-medico>
+            <label class="form-label" for="telefono">Teléfono</label>
+            <input class="form-control" id="telefono" name="telefono" maxlength="20">
+          </div>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <button type="submit" class="btn-primary">Crear cuenta</button>
+        </div>
+      </form>
+    </div>
+
+    ${tieneResultado ? `
+      <div class="alert-banner success" role="status">
+        <span>
+          Cuenta creada. Contraseña temporal (mostrar una sola vez):
+          <strong>${h(resultado.contrasenaTemporal)}</strong>. Entréguela de forma segura al usuario.
+        </span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    ` : ''}
+
+    ${tieneError ? `
+      <div class="alert-banner error" role="alert">
+        <span>${h(error)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    ` : ''}
+
+    ${listaErrores.map(e => `
+      <div class="alert-banner error" role="alert">
+        <span>${h(e.msg)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    `).join('')}
+
+    <div class="card-panel">
+      <h2 class="section-heading">Cuentas registradas</h2>
+
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaCuentas.length === 0
+              ? `<tr><td colspan="5" style="text-align: center; color: var(--sv-muted);">No hay cuentas registradas.</td></tr>`
+              : listaCuentas.map(u => {
+                  const activa = !!u.Estado;
+                  return `
+                    <tr>
+                      <td><strong>${h(u.nombrecompleto)}</strong></td>
+                      <td>${h(u.correo)}</td>
+                      <td>${h(u.rol)}</td>
+                      <td>
+                        <span class="badge ${activa ? 'badge-success' : 'badge-danger'}">
+                          ${activa ? 'Activa' : 'Inactiva'}
+                        </span>
+                      </td>
+                      <td>
+                        <form method="post" action="/administracion/cuentas/${h(u.idUsuario)}/estado" style="display: inline;">
+                          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                          <input type="hidden" name="Estado" value="${activa ? '0' : '1'}">
+                          <button type="submit" class="${activa ? 'btn-table-danger' : 'btn-table-action'}">
+                            ${activa ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="/js/cuentas.js" defer></script>
+  `;
+
+  const titulo = 'GESTIÓN DE CUENTAS DEL PERSONAL';
+  const tituloPagina = 'GESTIÓN DE CUENTAS DEL PERSONAL';
+  const rutaActiva = 'cuentas';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

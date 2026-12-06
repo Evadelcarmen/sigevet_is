@@ -1,1 +1,139 @@
-<% const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c])); const contenido = `<section class="page-heading"><div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Turnos y ausencias</h1><p>Define los horarios semanales y marca las ausencias de cada turno.</p></div></section>${(typeof error !== 'undefined' && error)?`<div class="alert alert-danger">${h(error)}</div>`:''}<section class="panel-card"><h2>Registrar turno</h2><form method="post" action="/administracion/turnos" class="form-grid"><input type="hidden" name="_csrf" value="${csrfToken}"><label>Veterinario<select name="idVeterinario" required>${(locals.veterinarios||[]).map(v=>`<option value="${v.idVeterinario}">${h(v.nombrecompleto)} · ${h(v.cedula)}</option>`).join('')}</select></label><label>Día<select name="DiaSemana">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>`<option>${d}</option>`).join('')}</select></label><label>Hora de inicio<input type="time" name="HoraInicio" required></label><label>Hora de fin<input type="time" name="HoraFin" required></label><div class="form-actions"><button class="btn btn-primary">Guardar turno</button></div></form></section><section class="panel-card"><h2>Turnos registrados</h2><div class="table-wrap"><table><thead><tr><th>Veterinario</th><th>Día</th><th>Horario</th><th>Ausencia</th><th>Editar</th><th>Acción</th></tr></thead><tbody>${(locals.turnos||[]).map(t=>`<tr><td>${h(t.nombrecompleto)}</td><td>${h(t.DiaSemana)}</td><td>${String(t.HoraInicio).slice(0,5)} – ${String(t.HoraFin).slice(0,5)}</td><td><span class="status ${t.EstadoAusencia?'inactive':'active'}">${t.EstadoAusencia?'Ausente':'Disponible'}</span></td><td><details><summary>Editar</summary><form method="post" action="/administracion/turnos" class="edit-form"><input type="hidden" name="_csrf" value="${csrfToken}"><input type="hidden" name="idTurno" value="${t.idTurno}"><label>Veterinario<select name="idVeterinario">${(locals.veterinarios||[]).map(v=>`<option value="${v.idVeterinario}" ${v.idVeterinario===t.idVeterinario?'selected':''}>${h(v.nombrecompleto)}</option>`).join('')}</select></label><label>Día<select name="DiaSemana">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>`<option ${d===t.DiaSemana?'selected':''}>${d}</option>`).join('')}</select></label><label>Inicio<input type="time" name="HoraInicio" value="${String(t.HoraInicio).slice(0,5)}"></label><label>Fin<input type="time" name="HoraFin" value="${String(t.HoraFin).slice(0,5)}"></label><button class="btn btn-small">Guardar cambios</button></form></details></td><td><form method="post" action="/administracion/turnos/${t.idTurno}/ausencia"><input type="hidden" name="_csrf" value="${csrfToken}"><input type="hidden" name="EstadoAusencia" value="${t.EstadoAusencia?'0':'1'}"><button class="btn btn-small ${t.EstadoAusencia?'btn-outline':'btn-danger'}">${t.EstadoAusencia?'Retirar ausencia':'Marcar ausencia'}</button></form></td></tr>`).join('')||'<tr><td colspan="6">No hay turnos.</td></tr>'}</tbody></table></div></section>` + `${(typeof errores !== 'undefined' && errores||[]).map(e=>`<div class=\"alert alert-danger\">${h(e.msg)}</div>`).join('')}`; const titulo='Turnos y ausencias'; %><%- include('../parciales/pagina',{contenido,titulo}) %>
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaVeterinarios = (typeof veterinarios !== "undefined" && Array.isArray(veterinarios))
+    ? veterinarios
+    : ((typeof locals !== "undefined" && Array.isArray(locals.veterinarios)) ? locals.veterinarios : []);
+
+  const listaTurnos = (typeof turnos !== "undefined" && Array.isArray(turnos))
+    ? turnos
+    : ((typeof locals !== "undefined" && Array.isArray(locals.turnos)) ? locals.turnos : []);
+
+  const listaErrores = (typeof errores !== "undefined" && Array.isArray(errores)) ? errores : [];
+  const tieneError = (typeof error !== "undefined" && error);
+
+  const diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Registrar turno</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Define los horarios semanales y marca las ausencias de cada turno.
+      </p>
+
+      <form method="post" action="/administracion/turnos">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="idVeterinario">Veterinario</label>
+            <select class="form-control" id="idVeterinario" name="idVeterinario" required>
+              ${listaVeterinarios.map(vet => {
+                const idVet = vet.idVeterinario || vet.idUsuario || vet.id || '';
+                const nombreVet = vet.nombrecompleto || vet.nombre || vet.Nombre || `Veterinario #${idVet}`;
+                const cedulaVet = vet.cedula || vet.Cedula || '';
+                const etiqueta = cedulaVet ? `${nombreVet} · ${cedulaVet}` : nombreVet;
+                return `<option value="${h(idVet)}">${h(etiqueta)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="DiaSemana">Día</label>
+            <select class="form-control" id="DiaSemana" name="DiaSemana" required>
+              ${diasSemana.map(d => `<option value="${h(d)}">${h(d)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="HoraInicio">Hora de inicio</label>
+            <input class="form-control" id="HoraInicio" type="time" name="HoraInicio" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="HoraFin">Hora de fin</label>
+            <input class="form-control" id="HoraFin" type="time" name="HoraFin" required>
+          </div>
+        </div>
+
+        <div style="margin-top: 8px;">
+          <button type="submit" class="btn-primary">Guardar turno</button>
+        </div>
+      </form>
+    </div>
+
+    ${tieneError ? `
+      <div class="alert-banner error" role="alert">
+        <span>${h(error)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    ` : ''}
+
+    ${listaErrores.map(e => `
+      <div class="alert-banner error" role="alert">
+        <span>${h(e.msg)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    `).join('')}
+
+    <div class="card-panel">
+      <h2 class="section-heading">Turnos registrados</h2>
+
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Veterinario</th>
+              <th>Día</th>
+              <th>Horario</th>
+              <th>Ausencia</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaTurnos.length === 0
+              ? `<tr><td colspan="5" style="text-align: center; color: var(--sv-muted);">No hay turnos registrados.</td></tr>`
+              : listaTurnos.map(t => {
+                  const idT = t.idTurno || t.id || '';
+                  const vetNombre = t.nombreVeterinario || t.veterinario || t.nombrecompleto || '';
+                  const dia = t.DiaSemana || t.diaSemana || t.dia || '';
+                  const inicio = t.HoraInicio || t.horaInicio || '';
+                  const fin = t.HoraFin || t.horaFin || '';
+                  const enAusencia = !!(t.EstadoAusencia || t.enAusencia || t.ausente);
+
+                  return `
+                    <tr>
+                      <td><strong>${h(vetNombre)}</strong></td>
+                      <td>${h(dia)}</td>
+                      <td>${h(inicio)}${inicio && fin ? ' - ' : ''}${h(fin)}</td>
+                      <td>
+                        <span class="badge ${enAusencia ? 'badge-danger' : 'badge-success'}">
+                          ${enAusencia ? 'Ausente' : 'Disponible'}
+                        </span>
+                      </td>
+                      <td>
+                        <form method="post" action="/administracion/turnos/${h(idT)}/ausencia" style="display: inline;">
+                          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                          <input type="hidden" name="EstadoAusencia" value="${enAusencia ? '0' : '1'}">
+                          <button type="submit" class="${enAusencia ? 'btn-table-action' : 'btn-table-danger'}">
+                            ${enAusencia ? 'Quitar ausencia' : 'Marcar ausencia'}
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const titulo = 'TURNOS Y AUSENCIAS';
+  const tituloPagina = 'TURNOS Y AUSENCIAS';
+  const rutaActiva = 'turnos';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

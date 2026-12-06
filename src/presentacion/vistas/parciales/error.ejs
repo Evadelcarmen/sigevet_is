@@ -1,1 +1,9 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= titulo %> | SIGEVET</title><link rel="stylesheet" href="/css/sigevet.css"></head><body><%- include('encabezado') %><main class="contenido error-page"><div class="error-code"><%= typeof status !== 'undefined' ? status : '!' %></div><h1><%= titulo %></h1><p><%= mensaje %></p><a class="btn btn-primary" href="/panel">Volver al panel</a></main></body></html>
+<div class="modal-overlay">
+  <div class="modal-box" style="text-align: center;">
+    <h2 style="color: var(--sv-red); font-size: 20px; margin-bottom: 16px;">ACCESO DENEGADO</h2>
+    <p style="font-size: 18px; font-weight: bold; color: var(--sv-navy); margin-bottom: 24px;">
+      <%= typeof mensaje !== 'undefined' ? mensaje : 'No tiene permisos para acceder a esta sección' %>
+    </p>
+    <a href="/panel" class="btn-primary" style="background-color: var(--sv-red);">Volver al panel</a>
+  </div>
+</div>

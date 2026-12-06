@@ -1,1 +1,71 @@
-<% const r = usuario && usuario.rol; %><aside class="sidebar"><div class="menu-label">MENÚ PRINCIPAL</div><a href="/panel">⌂ <span>Mi panel</span></a><% if (r === 'Administrador del sistema') { %><div class="menu-label">ADMINISTRACIÓN</div><a href="/administracion/cuentas">♙ <span>Cuentas</span></a><a href="/administracion/turnos">◷ <span>Turnos y ausencias</span></a><a href="/administracion/servicios">▤ <span>Servicios</span></a><a href="/administracion/vacunas">✚ <span>Catálogo de vacunas</span></a><a href="/bitacora">▧ <span>Bitácora</span></a><% } %><% if (r === 'Director de la clínica') { %><a href="/reportes">▥ <span>Reportes</span></a><a href="/bitacora">▧ <span>Bitácora</span></a><% } %></aside>
+<%
+  const _u = (typeof usuario !== 'undefined' && usuario) ? usuario : {};
+  const _rol = (_u.rol || '').toLowerCase();
+  const _activa = (typeof rutaActiva !== 'undefined') ? rutaActiva : '';
+%>
+<aside class="sidebar">
+  <div>
+    <div class="sidebar-brand">
+      <img src="/img/logo.jpeg" alt="Logo SIGEVET">
+      <div>
+        <h1>SIGEVET</h1>
+        <span>BIENESTAR ANIMAL</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-title">ESPACIO DE TRABAJO</div>
+
+    <ul class="sidebar-nav">
+      <% if (_rol.includes('administrador')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Panel de control</a></li>
+        <li><a href="/bitacora" class="<%= _activa === 'bitacora' ? 'activo' : '' %>">Bitácora de Auditoría</a></li>
+        <li><a href="/administracion/vacunas" class="<%= _activa === 'vacunas' ? 'activo' : '' %>">Gestión de Vacunas</a></li>
+        <li><a href="/administracion/cuentas/nueva" class="<%= _activa === 'registro-personal' ? 'activo' : '' %>">Registro de cuentas del Personal</a></li>
+        <li><a href="/administracion/cuentas" class="<%= _activa === 'cuentas' ? 'activo' : '' %>">Gestión de Cuentas del Personal</a></li>
+        <li><a href="/administracion/turnos" class="<%= _activa === 'turnos' ? 'activo' : '' %>">Configuración de Turnos de Veterinarios</a></li>
+        <li><a href="/administracion/ausencias" class="<%= _activa === 'ausencias' ? 'activo' : '' %>">Registro de Ausencias de Veterinarios</a></li>
+        <li><a href="/administracion/servicios" class="<%= _activa === 'servicios' ? 'activo' : '' %>">Catálogo de Servicios</a></li>
+        <li><a href="/personas/titularidad" class="<%= _activa === 'titularidad' ? 'activo' : '' %>">Transferir Titularidad</a></li>
+      <% } else if (_rol.includes('director')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Panel de control</a></li>
+        <li><a href="/reportes" class="<%= _activa === 'reportes' ? 'activo' : '' %>">Reportes administrativos</a></li>
+        <li><a href="/clinica/correcciones" class="<%= _activa === 'correcciones' ? 'activo' : '' %>">Correcciones clínicas</a></li>
+        <li><a href="/bitacora" class="<%= _activa === 'bitacora' ? 'activo' : '' %>">Bitácora de Auditoría</a></li>
+        <li><a href="/administracion/vacunas" class="<%= _activa === 'vacunas' ? 'activo' : '' %>">Catálogo de Vacunas</a></li>
+      <% } else if (_rol.includes('recepcionista')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Panel de control</a></li>
+        <li><a href="/notificaciones" class="<%= _activa === 'notificaciones' ? 'activo' : '' %>">Buzón de notificaciones</a></li>
+        <li><a href="/personas/registro" class="<%= _activa === 'registro-paciente' ? 'activo' : '' %>">Registrar propietario y paciente</a></li>
+        <li><a href="/personas/buscar" class="<%= _activa === 'buscar-paciente' ? 'activo' : '' %>">Buscar propietario y paciente</a></li>
+        <li><a href="/personas/titularidad" class="<%= _activa === 'titularidad' ? 'activo' : '' %>">Transferir titularidad</a></li>
+        <li><a href="/citas/nueva" class="<%= _activa === 'registrar-cita' ? 'activo' : '' %>">Registrar cita</a></li>
+        <li><a href="/citas/agenda" class="<%= _activa === 'agenda' ? 'activo' : '' %>">Agenda médica</a></li>
+        <li><a href="/citas/reasignar" class="<%= _activa === 'reasignar' ? 'activo' : '' %>">Reasignar citas</a></li>
+        <li><a href="/citas/solicitudes" class="<%= _activa === 'solicitudes' ? 'activo' : '' %>">Solicitudes de citas</a></li>
+        <li><a href="/citas/revisiones" class="<%= _activa === 'revisiones' ? 'activo' : '' %>">Seguimiento de revisiones</a></li>
+      <% } else if (_rol.includes('medico') || _rol.includes('médico') || _rol.includes('veterinario')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Panel de control</a></li>
+        <li><a href="/notificaciones" class="<%= _activa === 'notificaciones' ? 'activo' : '' %>">Buzón de notificaciones</a></li>
+        <li><a href="/clinica/agenda" class="<%= _activa === 'agenda-medico' ? 'activo' : '' %>">Agenda y pacientes en espera</a></li>
+        <li><a href="/clinica/antecedentes" class="<%= _activa === 'antecedentes' ? 'activo' : '' %>">Resumen de antecedentes</a></li>
+        <li><a href="/clinica/historial" class="<%= _activa === 'historial' ? 'activo' : '' %>">Historial Clínico</a></li>
+        <li><a href="/clinica/consulta" class="<%= _activa === 'consulta' ? 'activo' : '' %>">Registro de consulta</a></li>
+        <li><a href="/clinica/vacunacion" class="<%= _activa === 'vacunacion' ? 'activo' : '' %>">Vacunación y cartilla</a></li>
+      <% } else if (_rol.includes('asistente')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Agenda</a></li>
+      <% } else if (_rol.includes('propietario')) { %>
+        <li><a href="/panel" class="<%= _activa === 'panel' || !_activa ? 'activo' : '' %>">Inicio</a></li>
+        <li><a href="/citas/mis-citas" class="<%= _activa === 'mis-citas' ? 'activo' : '' %>">Mis citas</a></li>
+        <li><a href="/citas/solicitar" class="<%= _activa === 'solicitar-cita' ? 'activo' : '' %>">Solicitar cita</a></li>
+        <li><a href="/personas/mis-datos" class="<%= _activa === 'mis-datos' ? 'activo' : '' %>">Mis datos</a></li>
+      <% } %>
+    </ul>
+  </div>
+
+  <div class="sidebar-footer">
+    <form method="POST" action="/cerrar-sesion">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn-logout">&#9679; CERRAR SESIÓN</button>
+    </form>
+  </div>
+</aside>

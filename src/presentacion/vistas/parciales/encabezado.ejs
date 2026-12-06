@@ -1,1 +1,19 @@
-<header class="topbar"><a class="marca" href="/panel"><span class="marca-icon">✚</span><span>SIGEVET<small>Clínica Bienestar Animal</small></span></a><div class="top-user"><% if (usuario) { %><span><%= usuario.nombre %> · <%= usuario.rol %></span><form method="post" action="/cerrar-sesion"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline" type="submit">Cerrar sesión</button></form><% } %></div></header>
+<header class="topbar">
+  <% const _titulo = (typeof tituloPagina !== 'undefined' && tituloPagina) ? tituloPagina : ((typeof titulo !== 'undefined' && titulo) ? titulo : 'SIGEVET'); %>
+  <% const _usuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+  <% const _nombre = _usuario.nombre || _usuario.nombrecompleto || 'Usuario'; %>
+  <% const _rol = _usuario.rol || ''; %>
+  <div class="topbar-title">
+    <span>&#9776;</span>
+    <span><%= _titulo %></span>
+  </div>
+  <div class="user-badge">
+    <div class="user-badge-info">
+      <strong><%= _nombre %></strong>
+      <span><%= _rol %></span>
+    </div>
+    <div class="user-avatar">
+      <%= _nombre.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'US' %>
+    </div>
+  </div>
+</header>
