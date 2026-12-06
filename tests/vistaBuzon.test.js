@@ -20,7 +20,7 @@ test('muestra quien lo realizo, el nombre del usuario y el boton de atender', as
   expect(html).toContain('Ana López');
   expect(html).toContain('btn-marcar-atendida');
   expect(html).toContain('data-id="7"');
-  expect(html).toContain('content="abc123"');
+  expect(html).toContain('data-csrf="abc123"');
 });
 test('un aviso atendido no tiene boton', async () => {
   const html = await ejs.renderFile(vista, datos([aviso({ estado: 'Atendida', atendible: false })]));

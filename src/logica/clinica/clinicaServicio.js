@@ -161,7 +161,10 @@ async function registrarConsulta(usuario, idPaciente, datos) {
     .filter(Boolean).join('\n') || null;
   const recomendaciones = limitar(datos.recomendaciones, 'Recomendaciones') || null;
   const alergias = limitar(datos.alergias, 'Alergias') || null;
-  const tratamientosVigentes = limitar(datos.tratamientosVigentes, 'Tratamientos vigentes') || null;
+  // El formulario tiene un solo campo de tratamiento: ese texto queda como tratamiento vigente del expediente.
+  const tratamientosVigentes = datos.tratamientosVigentes === undefined
+    ? tratamiento
+    : (limitar(datos.tratamientosVigentes, 'Tratamientos vigentes') || null);
   const idsServicios = [...new Set([].concat(datos.servicios || []).map(u.entero))];
   const urgencia = datos.urgencia === '1';
   const idCita = u.entero(datos.idCita);

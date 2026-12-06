@@ -1,72 +1,8 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="csrf-token" content="<%= csrfToken %>">
-  <title>SIGEVET - <%= titulo %></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-  <main class="container py-4" style="max-width: 960px;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <h1 class="h3 mb-1" style="color: #2F455C;">Buzón de notificaciones</h1>
-        <span class="text-muted small">Usuario: <strong><%= usuario.nombre %></strong> (<%= usuario.rol %>)</span>
-      </div>
-
-      <div class="btn-group" role="group" aria-label="Filtrar notificaciones">
-        <% ['Pendiente', 'Atendida', 'Todas'].forEach((opcion) => { %>
-          <a href="/notificaciones?estado=<%= opcion %>" class="btn btn-sm <%= filtroActual === opcion ? 'btn-success' : 'btn-outline-secondary' %>"><%= opcion === 'Todas' ? 'Todas' : opcion + 's' %></a>
-        <% }) %>
-      </div>
-    </div>
-
-    <div id="alerta-buzon" class="alert alert-success d-none" role="status"></div>
-
-    <% if (!avisos || avisos.length === 0) { %>
-      <div class="card border-0 shadow-sm">
-        <div class="card-body text-center py-5 text-muted">
-          <p class="mb-0"><%= mensajeVacio %></p>
-        </div>
-      </div>
-    <% } else { %>
-      <div class="d-flex flex-column gap-3">
-        <% avisos.forEach((aviso) => { %>
-          <article class="card border-0 shadow-sm border-start border-4 <%= aviso.atendible ? 'border-warning' : 'border-secondary opacity-75' %>" data-aviso-id="<%= aviso.idNotificacion %>">
-            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div>
-                <div class="small text-muted mb-1">
-                  <span class="badge bg-info text-dark me-1"><%= aviso.Tipo %></span>
-                  <span class="estado-aviso badge <%= aviso.atendible ? 'bg-warning text-dark' : 'bg-secondary' %> ms-1"><%= aviso.estado %></span>
-                  <span class="ms-1"><%= aviso.fechaHora %></span> ·
-                  <span>Realizado por: <strong><%= aviso.realizadoPor %></strong></span>
-                </div>
-                <h2 class="h6 fw-bold mb-1" style="color: #2F455C;"><%= aviso.titulo %></h2>
-                <p class="mb-0 small text-body-secondary">
-                  Propietario: <%= aviso.propietario %><% if (aviso.fechaCita) { %> · Cita: <%= aviso.fechaCita %><% } %><% if (aviso.detalle) { %><br><%= aviso.detalle %><% } %>
-                </p>
-              </div>
-
-              <div class="d-flex gap-2">
-                <a href="<%= aviso.urlDestino %>" class="btn btn-sm btn-outline-dark"><%= aviso.textoAccion %></a>
-                <% if (aviso.atendible) { %>
-                  <button type="button" class="btn btn-sm btn-success btn-marcar-atendida" data-id="<%= aviso.idNotificacion %>">
-                    Marcar como atendida
-                  </button>
-                <% } %>
-              </div>
-            </div>
-          </article>
-        <% }) %>
-      </div>
-    <% } %>
-
-    <div class="mt-4">
-      <a href="/panel" class="btn btn-link px-0 text-decoration-none">&larr; Volver al panel principal</a>
-    </div>
-  </main>
-
-  <script src="/js/notificaciones.js"></script>
-</body>
-</html>
+<%
+  const _pendientes = (typeof totalPendientes !== 'undefined') ? totalPendientes : 0;
+  const _filtros = [['Pendiente', 'Pendientes'], ['Atendida', 'Atendidas'], ['Todas', 'Todas']];
+  const contenido = include('_contenido', { avisos, filtroActual, mensajeVacio, _pendientes, _filtros, csrfToken });
+  const titulo = 'BUZÓN DE NOTIFICACIONES';
+  const rutaActiva = 'notificaciones';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>
