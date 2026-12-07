@@ -1,0 +1,86 @@
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaEventos = Array.isArray(eventos) ? eventos : [];
+  const listaTipos = Array.isArray(tipos) ? tipos : [];
+  const f = (typeof filtros !== "undefined" && filtros) ? filtros : {};
+
+  const contenido = `
+    <div class="card-panel">
+      <form method="get" action="/bitacora" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0; min-width: 170px; flex: 1;">
+          <label class="form-label" for="filtro-usuario">Usuario (ID)</label>
+          <input class="form-control" id="filtro-usuario" type="number" name="usuario" value="${h(f.usuario || '')}" placeholder="Todos">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0; min-width: 155px;">
+          <label class="form-label" for="filtro-inicio">Desde</label>
+          <input class="form-control" id="filtro-inicio" type="date" name="inicio" value="${h(f.inicio || '')}">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0; min-width: 155px;">
+          <label class="form-label" for="filtro-fin">Hasta</label>
+          <input class="form-control" id="filtro-fin" type="date" name="fin" value="${h(f.fin || '')}">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0; min-width: 190px;">
+          <label class="form-label" for="filtro-tipo">Tipo de operación</label>
+          <select class="form-control" id="filtro-tipo" name="tipo">
+            <option value="">Todas</option>
+            ${listaTipos.map(t => `<option value="${h(t)}" ${f.tipo === t ? 'selected' : ''}>${h(t)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div>
+          <button type="submit" class="btn-primary">Filtrar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card-panel">
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Fecha y hora</th>
+              <th>Usuario</th>
+              <th>Tipo de evento</th>
+              <th>Entidad afectada</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaEventos.length === 0
+              ? `<tr><td colspan="5" style="text-align: center; color: var(--sv-muted);">No se encontraron registros en la bitácora con los filtros seleccionados.</td></tr>`
+              : listaEventos.map(e => {
+                  const descLower = String(e.Descripcion || '').toLowerCase();
+                  const esDenegado = descLower.includes('deneg') || descLower.includes('error') || descLower.includes('fall');
+                  const textoBadge = esDenegado ? 'Acceso denegado' : 'Correcto';
+                  const claseBadge = esDenegado ? 'badge-danger' : 'badge-success';
+                  return `
+                    <tr>
+                      <td>${h(e.FechaHora)}</td>
+                      <td>${h(e.usuario)}</td>
+                      <td>${h(e.TipoEvento)}</td>
+                      <td>${h(e.EntidadAfectada)}</td>
+                      <td>
+                        <div style="margin-bottom: 6px;">${h(e.Descripcion)}</div>
+                        <span class="badge ${claseBadge}">${textoBadge}</span>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const titulo = 'BITÁCORA DE AUDITORÍA';
+  const tituloPagina = 'BITÁCORA DE AUDITORÍA';
+  const rutaActiva = 'bitacora';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

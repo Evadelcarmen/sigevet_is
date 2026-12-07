@@ -1,0 +1,105 @@
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaRoles = (typeof locals !== "undefined" && Array.isArray(locals.roles))
+    ? locals.roles
+    : ((typeof roles !== "undefined" && Array.isArray(roles)) ? roles : []);
+
+  const listaCuentas = (typeof locals !== "undefined" && Array.isArray(locals.cuentas))
+    ? locals.cuentas
+    : ((typeof cuentas !== "undefined" && Array.isArray(cuentas)) ? cuentas : []);
+
+  const listaErrores = (typeof errores !== "undefined" && Array.isArray(errores)) ? errores : [];
+  const opcionesRol = listaRoles
+    .filter(x => x !== 'Propietario')
+    .map(x => `<option value="${h(x)}">${h(x)}</option>`)
+    .join('');
+
+  const lapiz = `
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+    </svg>`;
+
+  const contenido = `
+    <link rel="stylesheet" href="/css/cuentas.css">
+
+    <div class="gc-pagina">
+      <div class="gc-barra">
+        <input type="search" id="gc-buscar" class="gc-buscar"
+               placeholder="BUSCAR POR NOMBRE O CORREO" aria-label="Buscar por nombre o correo">
+        <a class="gc-btn gc-btn-nueva" href="/administracion/cuentas/nueva">Nueva Cuenta</a>
+      </div>
+
+      <div class="gc-tabla-contenedor">
+        <table class="gc-tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>CORREO</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th><span class="gc-oculto">Editar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaCuentas.map(u => {
+              const activa = !!u.Estado;
+              return `
+                <tr class="gc-fila" data-id="${h(u.idUsuario)}" data-nombre="${h(u.nombrecompleto)}"
+                    data-correo="${h(u.correo)}" data-rol="${h(u.rol)}" data-activa="${activa ? '1' : '0'}">
+                  <td>${h(u.nombrecompleto)}</td>
+                  <td>${h(u.correo)}</td>
+                  <td>${h(u.rol)}</td>
+                  <td><span class="gc-estado ${activa ? 'activo' : 'inactivo'}">${activa ? 'Activo' : 'Inactivo'}</span></td>
+                  <td>
+                    <button type="button" class="gc-editar" aria-label="Editar cuenta de ${h(u.nombrecompleto)}">${lapiz}</button>
+                  </td>
+                </tr>`;
+            }).join('')}
+            <tr id="gc-vacio" ${listaCuentas.length ? 'hidden' : ''}>
+              <td colspan="5" class="gc-vacio">No hay cuentas que mostrar.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      ${listaErrores.map(e => `
+        <div class="alert-banner error" role="alert"><span>${h(e.msg)}</span><span class="alert-bell">&#128276;</span></div>`).join('')}
+    </div>
+
+    <dialog class="gc-modal" id="gc-modal-editar" aria-labelledby="gc-titulo-editar">
+      <form method="post" id="gc-form-editar">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+        <input type="hidden" name="Estado" id="gc-estado">
+
+        <h2 id="gc-titulo-editar">Editar cuenta</h2>
+
+        <label for="gc-nombre">Nombre</label>
+        <input id="gc-nombre" name="nombrecompleto" maxlength="150" required>
+
+        <label for="gc-rol">Rol</label>
+        <select id="gc-rol" name="nombreRol" required>${opcionesRol}</select>
+
+        <label class="gc-switch">
+          <input type="checkbox" id="gc-activa">
+          <span class="gc-pista"></span>
+          Cuenta activa
+        </label>
+
+        <div class="gc-acciones">
+          <button type="submit" class="gc-btn" id="gc-guardar">Guardar</button>
+          <button type="submit" class="gc-btn gc-btn-borde" id="gc-desactivar">Desactivar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/js/cuentas-ui.js" defer></script>
+  `;
+
+  const titulo = 'GESTIÓN DE CUENTAS DEL PERSONAL';
+  const tituloPagina = 'GESTIÓN DE CUENTAS DEL PERSONAL';
+  const rutaActiva = 'cuentas';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

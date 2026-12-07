@@ -1,0 +1,93 @@
+<!-- vistas/seguridad/login.ejs -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio de sesión - SIGEVET</title>
+  <link rel="stylesheet" href="/css/sigevet.css">
+  <style>
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      background: var(--sv-white);
+      border-radius: 28px;
+      padding: 40px 56px;
+      max-width: 820px;
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+    .auth-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .auth-header img { width: 76px; height: 76px; border-radius: 14px; }
+    .auth-header h1 { font-size: 32px; color: var(--sv-navy); }
+    .auth-header p { font-size: 13px; color: var(--sv-muted); }
+    .auth-title { text-align: center; margin-bottom: 28px; }
+    .auth-title h2 { font-size: 30px; color: var(--sv-navy); margin-bottom: 6px; }
+    .auth-title p { font-size: 14px; color: var(--sv-muted); }
+    .forgot-link {
+      display: block;
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: bold;
+      color: var(--sv-slate);
+      text-decoration: none;
+      margin: -8px 0 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="/img/logo.png" alt="Logo SIGEVET">
+        <div>
+          <h1>SIGEVET</h1>
+          <p>CLÍNICA VETERINARIA BIENESTAR ANIMAL</p>
+        </div>
+      </div>
+
+      <div class="auth-title">
+        <h2>Inicio de sesión</h2>
+        <p>Permitir el ingreso mediante correo y contraseña y dirigir al panel autorizado.</p>
+      </div>
+
+      <form method="POST" action="/iniciar-sesion">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="form-group">
+          <label class="form-label" for="correo">CORREO ELECTRÓNICO</label>
+          <input class="form-control-login" type="email" id="correo" name="correo" value="<%= (datos && datos.correo) ? datos.correo : '' %>" placeholder="nombre@correo.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="contrasena">CONTRASEÑA</label>
+          <input class="form-control-login" type="password" id="contrasena" name="contrasena" placeholder="••••••••••••" required>
+        </div>
+
+        <a href="/recuperar" class="forgot-link">¿Olvidaste tu contraseña?</a>
+
+        <button type="submit" class="btn-primary" style="width: 100%; padding: 14px;">Iniciar sesión</button>
+      </form>
+
+      <% if (typeof aviso !== 'undefined' && aviso) { %>
+        <div class="alert-banner success" role="status">
+          <span><%= aviso %></span>
+          <span class="alert-bell">&#128276;</span>
+        </div>
+      <% } %>
+
+      <%- include('../parciales/alertas') %>
+    </div>
+  </div>
+</body>
+</html>
