@@ -38,6 +38,19 @@
     window.addEventListener('resize', function () { if (window.innerWidth > 768) cerrarMenu(); });
   }
 
+  // Menú lateral: resalta la opción de la página actual (la ruta más específica que coincida).
+  (function () {
+    var enlaces = Array.prototype.slice.call(document.querySelectorAll('.sidebar-nav a'));
+    var ruta = window.location.pathname.replace(/\/+$/, '') || '/';
+    var mejor = null; var largo = -1;
+    enlaces.forEach(function (a) {
+      var destino = (a.getAttribute('href') || '').replace(/\/+$/, '') || '/';
+      if ((ruta === destino || (destino !== '/' && ruta.indexOf(destino + '/') === 0)) && destino.length > largo) { mejor = a; largo = destino.length; }
+    });
+    if (!mejor) return;
+    enlaces.forEach(function (a) { a.classList.toggle('activo', a === mejor); });
+  })();
+
   // Avisos: desaparecen solos a los 6 segundos (10 si muestran una contraseña temporal).
   Array.prototype.forEach.call(document.querySelectorAll('.alert-banner'), function (aviso) {
     if (aviso.classList.contains('d-none')) return;

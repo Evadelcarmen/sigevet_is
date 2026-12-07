@@ -1,0 +1,79 @@
+<%
+  const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const b = (typeof busqueda !== 'undefined' && busqueda) ? busqueda : {};
+  const res = (typeof resultado !== 'undefined' && resultado) ? resultado : null;
+  const pacientes = b.pacientes || [];
+  const propietarios = b.propietarios || [];
+  const ps = b.pacienteSel;
+  const os = b.propietarioSel;
+  const q = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  const estado = { qPaciente: b.qPaciente, idPaciente: b.idPaciente, qPropietario: b.qPropietario, idPropietarioNuevo: b.idPropietarioNuevo };
+
+  const listaPacientes = pacientes.length === 0 ? '' : `
+    <ul class="lista-seleccion">
+      ${pacientes.map((f) => `
+        <li><a class="${Number(f.idPaciente) === b.idPaciente ? 'elegido' : ''}" href="/personas/titularidad?${q({ ...estado, idPaciente: f.idPaciente })}">
+          ${h(f.nombrePaciente)} · ${h(f.especie)}${f.raza ? ' · ' + h(f.raza) : ''} <span>Titular: ${h(f.nombrePropietario)}</span></a></li>`).join('')}
+    </ul>`;
+  const listaPropietarios = propietarios.length === 0 ? '' : `
+    <ul class="lista-seleccion">
+      ${propietarios.map((f) => `
+        <li><a class="${Number(f.idPropietario) === b.idPropietarioNuevo ? 'elegido' : ''}" href="/personas/titularidad?${q({ ...estado, idPropietarioNuevo: f.idPropietario })}">
+          ${h(f.nombrePropietario)} <span>${h(f.correo)}</span></a></li>`).join('')}
+    </ul>`;
+  const sinResultados = (texto, lista) => (texto && lista.length === 0 ? '<p class="sin-resultados">No se encontraron coincidencias.</p>' : '');
+
+  const contenido = `
+    <div class="titularidad-grid">
+      <section class="card-panel">
+        <h2 class="section-heading">1. Paciente</h2>
+        <form method="get" action="/personas/titularidad">
+          ${b.idPropietarioNuevo ? `<input type="hidden" name="idPropietarioNuevo" value="${h(b.idPropietarioNuevo)}">` : ''}
+          ${b.qPropietario ? `<input type="hidden" name="qPropietario" value="${h(b.qPropietario)}">` : ''}
+          <label class="form-label" for="qPaciente">Buscar paciente</label>
+          <div class="buscador"><input class="form-control" id="qPaciente" name="qPaciente" maxlength="150" placeholder="Nombre de la mascota" value="${h(b.qPaciente)}"><button class="btn-primary" type="submit">Buscar</button></div>
+        </form>
+        ${listaPacientes}${sinResultados(b.qPaciente, pacientes)}
+        <dl class="datos-seleccion">
+          <dt>Paciente</dt><dd>${ps ? `${h(ps.nombrePaciente)} - ${h(ps.especie)}${ps.raza ? ' - ' + h(ps.raza) : ''}` : '—'}</dd>
+          <dt>Titular actual</dt><dd>${ps ? h(ps.nombrePropietario) : '—'}</dd>
+        </dl>
+      </section>
+
+      <section class="card-panel">
+        <h2 class="section-heading">2. Nuevo propietario responsable</h2>
+        <form method="get" action="/personas/titularidad">
+          ${b.idPaciente ? `<input type="hidden" name="idPaciente" value="${h(b.idPaciente)}">` : ''}
+          ${b.qPaciente ? `<input type="hidden" name="qPaciente" value="${h(b.qPaciente)}">` : ''}
+          <label class="form-label" for="qPropietario">Buscar propietario</label>
+          <div class="buscador"><input class="form-control" id="qPropietario" name="qPropietario" maxlength="150" placeholder="Nombre del propietario" value="${h(b.qPropietario)}"><button class="btn-primary" type="submit">Buscar</button></div>
+        </form>
+        ${listaPropietarios}${sinResultados(b.qPropietario, propietarios)}
+        <dl class="datos-seleccion">
+          <dt>Seleccionado</dt><dd>${os ? h(os.nombrePropietario) : '—'}</dd>
+          <dt>Teléfono</dt><dd>${os ? h(os.telefono) : '—'}</dd>
+          <dt>Correo</dt><dd>${os ? h(os.correo) : '—'}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <form method="post" action="/personas/titularidad" class="card-panel">
+      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+      <input type="hidden" name="idPaciente" value="${h(b.idPaciente)}">
+      <input type="hidden" name="idPropietarioNuevo" value="${h(b.idPropietarioNuevo)}">
+      <h2 class="section-heading">3. Confirmación</h2>
+      <p class="nota-gris">Se conserva íntegro el historial clínico, las consultas y la cartilla. El propietario anterior deja de ver la mascota en su portal.</p>
+      ${res ? `<p class="nota-gris">${h(res.nombrePaciente)}: de ${h(res.nombrePropietarioAnterior)} a ${h(res.nombrePropietarioNuevo)}.</p>` : ''}
+      <label class="check-confirmar"><input type="checkbox" name="confirmar" value="si"> Confirmo la transferencia de titularidad</label>
+      <div class="acciones-form">
+        <a class="btn-borde-azul" href="/panel">Cancelar</a>
+        <button class="btn-primary" type="submit">Transferir titularidad</button>
+      </div>
+    </form>
+  `;
+  const titulo = 'TRANSFERENCIA DE TITULARIDAD';
+  const rutaActiva = 'titularidad';
+  const aviso = res ? (res.mensaje || 'Titularidad actualizada exitosamente.') : null;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva, aviso }) %>

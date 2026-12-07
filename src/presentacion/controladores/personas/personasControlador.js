@@ -92,12 +92,41 @@ async function buscar(req, res, next) {
 }
 
 // UI-08: mostrar la pantalla de cambio de titularidad.
-function mostrarCambioTitularidad(req, res, next) {
-  return renderizar(res, next, 'personas/cambio-titularidad', {
-    titulo: 'Cambio de titularidad',
-    resultado: null,
-    error: null
-  });
+// La busqueda va por GET: ?qPaciente=Luna&idPaciente=3&qPropietario=Hector&idPropietarioNuevo=7
+async function mostrarCambioTitularidad(req, res, next) {
+  try {
+    const texto = (v) => (typeof v === 'string' ? v.trim().slice(0, 150) : '');
+    const entero = (v) => (/^\d+$/.test(String(v || '')) ? Number(v) : null);
+    const qPaciente = texto(req.query.qPaciente);
+    const qPropietario = texto(req.query.qPropietario);
+    const idPaciente = entero(req.query.idPaciente);
+    const idPropietarioNuevo = entero(req.query.idPropietarioNuevo);
+    const actor = req.session.usuario;
+
+    const filasPacientes = qPaciente
+      ? (await personasServicio.buscarPropietariosYPacientes({ nombrePaciente: qPaciente }, actor)).filter((f) => f.idPaciente)
+      : [];
+    const filasPropietarios = qPropietario
+      ? await personasServicio.buscarPropietariosYPacientes({ nombrePropietario: qPropietario }, actor)
+      : [];
+    // Un propietario aparece una sola vez aunque tenga varias mascotas.
+    const propietarios = [...new Map(filasPropietarios.map((f) => [f.idPropietario, f])).values()];
+
+    return renderizar(res, next, 'personas/cambio-titularidad', {
+      titulo: 'Cambio de titularidad',
+      resultado: null,
+      error: null,
+      busqueda: {
+        qPaciente, qPropietario, idPaciente, idPropietarioNuevo,
+        pacientes: filasPacientes,
+        propietarios,
+        pacienteSel: filasPacientes.find((f) => Number(f.idPaciente) === idPaciente) || null,
+        propietarioSel: propietarios.find((f) => Number(f.idPropietario) === idPropietarioNuevo) || null
+      }
+    });
+  } catch (error) {
+    return next(error);
+  }
 }
 
 // UI-08: procesar el cambio de titularidad de una mascota.

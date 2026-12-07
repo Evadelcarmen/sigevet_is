@@ -1,4 +1,4 @@
-﻿<%
+<%
   const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
@@ -17,33 +17,21 @@
   const tituloPagina = 'SEGUIMIENTO DE REVISIONES';
   const rutaActiva = 'revisiones';
 
-  const opcion = (valor, texto) =>
-    `<option value="${valor}" ${filtroActual === valor ? 'selected' : ''}>${texto}</option>`;
+  const pastilla = (valor, texto) =>
+    `<a href="/citas/revisiones${valor ? '?estado=' + valor : ''}" class="btn-filtro btn-filtro-corto ${filtroActual === valor ? 'activo' : ''}" ${filtroActual === valor ? 'aria-current="page"' : ''}>${texto}</a>`;
 
   const contenido = `
+    <div class="filtro-botones" role="group" aria-label="Filtrar revisiones">
+      ${pastilla('', 'Todas')}${pastilla('proxima', 'Próximas')}${pastilla('vencida', 'Vencidas')}
+    </div>
+
     <div class="card-panel">
-      <h2 class="section-heading">Revisiones pendientes</h2>
-      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
-        Mascotas con una revisión sugerida. Contacte al propietario para agendar la cita.
-      </p>
-
-      <form method="get" action="/citas/revisiones" style="margin-bottom: 16px;">
-        <div class="form-group" style="max-width: 240px;">
-          <label class="form-label" for="estado">Mostrar</label>
-          <select class="form-control" id="estado" name="estado" onchange="this.form.submit()">
-            ${opcion('', 'Todas')}
-            ${opcion('proxima', 'Próximas')}
-            ${opcion('vencida', 'Vencidas')}
-          </select>
-        </div>
-      </form>
-
-      <div style="overflow-x: auto;">
+      <div class="table-responsive">
         <table class="sv-table">
           <thead>
             <tr>
-              <th>Mascota</th>
               <th>Propietario</th>
+              <th>Paciente</th>
               <th>Fecha sugerida</th>
               <th>Estado</th>
               <th>Acción</th>
@@ -54,11 +42,11 @@
               ? '<tr><td colspan="5">No hay revisiones pendientes.</td></tr>'
               : lista.map(r => `
                 <tr>
-                  <td>${h(r.paciente)}</td>
                   <td>${h(r.propietario)}</td>
+                  <td>${h(r.paciente)}</td>
                   <td>${fmtFecha(r.fechaSugerida)}</td>
-                  <td>${r.vencida ? 'Vencida' : 'Próxima'}</td>
-                  <td><a href="/citas/nueva" class="btn-primary">Agendar cita</a></td>
+                  <td><span class="badge ${r.vencida ? 'badge-danger' : 'badge-info'}">${r.vencida ? 'Vencida' : 'Próxima'}</span></td>
+                  <td><a href="/citas/nueva" class="btn-panel btn-panel-chico">Agendar seguimiento</a></td>
                 </tr>
               `).join('')}
           </tbody>
