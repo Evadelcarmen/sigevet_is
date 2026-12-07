@@ -1,0 +1,205 @@
+
+<%
+const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const listaMascotas = Array.isArray(typeof mascotas !== 'undefined' ? mascotas : null)
+  ? mascotas : [];
+
+const listaServicios = Array.isArray(typeof servicios !== 'undefined' ? servicios : null)
+  ? servicios : [];
+
+const listaTurnos = Array.isArray(typeof turnos !== 'undefined' ? turnos : null)
+  ? turnos : [];
+
+const d = typeof datosFormulario !== 'undefined' && datosFormulario
+  ? datosFormulario : {};
+
+const token = typeof csrfToken !== 'undefined' ? csrfToken : '';
+const edicion = Boolean(typeof modoEdicion !== 'undefined' && modoEdicion);
+const idActual = typeof idCita !== 'undefined' ? idCita : '';
+
+const errorActual = typeof error !== 'undefined' ? error : null;
+const avisoActual = typeof aviso !== 'undefined' ? aviso : null;
+
+const veterinarios = [...new Map(
+  listaTurnos.map(t => [String(t.idVeterinario), t])
+).values()];
+
+const veterinarioSeleccionado = String(d.idVeterinario || '');
+
+const fechaActual = new Date();
+const fechaMinima = [
+  fechaActual.getFullYear(),
+  String(fechaActual.getMonth() + 1).padStart(2, '0'),
+  String(fechaActual.getDate()).padStart(2, '0')
+].join('-');
+
+const accionFormulario = edicion
+  ? `/citas/${encodeURIComponent(idActual)}/modificar`
+  : '/citas/solicitar';
+
+const contenido = `
+<section class="panel-card formulario-cita">
+  <h1>Datos de la cita</h1>
+
+  ${errorActual ? `
+    <div class="alert alert-error" role="alert">${esc(errorActual)}</div>
+  ` : ''}
+
+  ${avisoActual ? `
+    <div class="alert alert-success" role="status">${esc(avisoActual)}</div>
+  ` : ''}
+
+  ${
+    !listaMascotas.length
+      ? `
+        <div class="empty-state">
+          <h3>No tienes mascotas registradas</h3>
+          <p>Comunícate con recepción para registrar a tu mascota antes de solicitar una cita.</p>
+        </div>
+      `
+      : !listaServicios.length
+        ? `
+          <div class="empty-state">
+            <h3>No hay servicios disponibles</h3>
+            <p>Por el momento no hay servicios activos para solicitar.</p>
+          </div>
+        `
+        : `
+          <form
+            method="POST"
+            action="${esc(accionFormulario)}"
+            data-formulario-cita
+            data-horarios-url="/citas/horarios-disponibles"
+          >
+            <input type="hidden" name="_csrf" value="${esc(token)}">
+            <input type="hidden" name="hora" value="${esc(d.hora || '')}">
+
+            <div class="cita-distribucion">
+              <div class="cita-datos">
+
+                <div class="form-group">
+                  <label for="idPaciente">Mascota</label>
+                  <select id="idPaciente" name="idPaciente" required>
+                    <option value="">Selecciona una mascota</option>
+                    ${listaMascotas.map(m => `
+                      <option
+                        value="${esc(m.idPaciente)}"
+                        ${String(d.idPaciente || '') === String(m.idPaciente) ? 'selected' : ''}
+                      >
+                        ${esc(m.nombre)} (${esc(m.especie)})
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="idVeterinario">Veterinario</label>
+                  <select id="idVeterinario" name="idVeterinario" required>
+                    <option value="" ${!veterinarioSeleccionado ? 'selected' : ''}>Cualquiera</option>
+                    ${veterinarios.map(v => `
+                      <option
+                        value="${esc(v.idVeterinario)}"
+                        ${veterinarioSeleccionado === String(v.idVeterinario) ? 'selected' : ''}
+                      >
+                        ${esc(v.nombreVeterinario)}
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="idServicio">Servicio</label>
+                  <select id="idServicio" name="idServicio" required>
+                    <option value="">Selecciona un servicio</option>
+                    ${listaServicios.map(s => `
+                      <option
+                        value="${esc(s.idServicio)}"
+                        ${String(d.idServicio || '') === String(s.idServicio) ? 'selected' : ''}
+                      >
+                        ${esc(s.nombre)}
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="fecha">Fecha</label>
+                  <input
+                    id="fecha"
+                    name="fecha"
+                    type="date"
+                    min="${fechaMinima}"
+                    value="${esc(d.fecha || '')}"
+                    required
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label for="motivo">Motivo</label>
+                  <textarea
+                    id="motivo"
+                    name="motivo"
+                    maxlength="255"
+                    rows="4"
+                    required
+                  >${esc(d.motivo || '')}</textarea>
+                </div>
+
+              </div>
+
+              <aside class="cita-horarios">
+                <h2>Hora Disponible</h2>
+
+                <div
+                  class="horarios-disponibles"
+                  data-horas-disponibles
+                  aria-live="polite"
+                ></div>
+
+                <p
+                  class="muted"
+                  data-mensaje-horarios
+                  role="status"
+                >
+                  Selecciona un servicio y una fecha para consultar los horarios.
+                </p>
+
+                <div class="duracion-horario">
+                  <strong>Duración de la cita</strong>
+                  <p
+                    class="muted"
+                    data-duracion-cita
+                    aria-live="polite"
+                  ></p>
+                </div>
+
+                <p class="muted nota-horarios">
+                  No se permiten traslapes ni días de ausencia.
+                </p>
+              </aside>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                ${edicion ? 'Guardar Cambios' : 'Enviar Solicitud'}
+              </button>
+
+              <a href="/citas/mis-citas" class="btn-secondary">Cancelar</a>
+            </div>
+          </form>
+        `
+  }
+</section>
+`;
+
+const titulo = `${edicion ? 'Modificar cita' : 'Solicitar cita'} - SIGEVET`;
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo }) %>

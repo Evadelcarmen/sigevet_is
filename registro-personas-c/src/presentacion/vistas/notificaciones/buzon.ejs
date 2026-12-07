@@ -1,0 +1,8 @@
+<%
+  const _pendientes = (typeof totalPendientes !== 'undefined') ? totalPendientes : 0;
+  const _filtros = [['Pendiente', 'Pendientes'], ['Atendida', 'Atendidas'], ['Todas', 'Todas']];
+  const contenido = include('_contenido', { avisos, filtroActual, mensajeVacio, _pendientes, _filtros, csrfToken });
+  const titulo = 'BUZÓN DE NOTIFICACIONES';
+  const rutaActiva = 'notificaciones';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>

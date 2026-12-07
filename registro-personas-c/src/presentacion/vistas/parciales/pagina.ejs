@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= typeof titulo !== 'undefined' && titulo ? titulo : 'SIGEVET' %></title>
+  <link rel="stylesheet" href="/css/sigevet.css">
+  <link rel="stylesheet" href="/css/clinica.css">
+</head>
+<body>
+  <div class="app-layout">
+    <%- include('menu') %>
+
+    <div class="main-wrapper">
+      <%- include('encabezado') %>
+
+      <main class="content-area">
+        <%- contenido %>
+
+        <% if (typeof aviso !== 'undefined' && aviso) { %>
+          <div class="alert-banner success" role="status">
+            <span><%= aviso %></span>
+            <span class="alert-bell">&#128276;</span>
+          </div>
+        <% } %>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="alert-banner error" role="alert">
+            <span>Aviso: <%= error %></span>
+            <span class="alert-bell">&#128276;</span>
+          </div>
+        <% } %>
+      </main>
+    </div>
+  </div>
+  <script src="/js/sigevet.js" defer></script>
+</body>
+</html>

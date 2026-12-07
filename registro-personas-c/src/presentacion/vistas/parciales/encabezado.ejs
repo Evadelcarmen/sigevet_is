@@ -1,0 +1,19 @@
+<header class="topbar">
+  <% const _titulo = (typeof tituloPagina !== 'undefined' && tituloPagina) ? tituloPagina : ((typeof titulo !== 'undefined' && titulo) ? titulo : 'SIGEVET'); %>
+  <% const _usuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+  <% const _nombre = _usuario.nombre || _usuario.nombrecompleto || 'Usuario'; %>
+  <% const _rol = _usuario.rol || ''; %>
+  <div class="topbar-title">
+    <button type="button" class="menu-toggle" data-menu-toggle aria-label="Mostrar u ocultar el menú" aria-expanded="false">&#9776;</button>
+    <span><%= _titulo %></span>
+  </div>
+  <div class="user-badge">
+    <div class="user-badge-info">
+      <strong><%= _nombre %></strong>
+      <span><%= _rol %></span>
+    </div>
+    <div class="user-avatar">
+      <%= _nombre.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'US' %>
+    </div>
+  </div>
+</header>

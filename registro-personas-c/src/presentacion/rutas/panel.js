@@ -1,0 +1,124 @@
+
+'use strict';
+
+const express = require('express');
+const { ROLES, PANEL_POR_ROL } = require('../../config/roles');
+const { renderizar } = require('../middleware/vistas');
+
+const router = express.Router();
+
+// Obtener las cifras del panel del médico.
+async function cifrasMedico(usuario) {
+  try {
+    const { agenda } = require('../../logica/clinica/clinicaServicio');
+    const { citas, enEspera } = await agenda(usuario);
+
+    return {
+      citasHoy: citas.length,
+      enEspera: enEspera.length,
+      enCurso: citas.filter((c) => c.Estado === 'En atención').length,
+    };
+  } catch (_) {
+    return {
+      citasHoy: 0,
+      enEspera: 0,
+      enCurso: 0,
+    };
+  }
+}
+
+// Convertir una fecha a formato YYYY-MM-DD.
+function fechaISO(fecha) {
+  if (!fecha) return '';
+
+  if (fecha instanceof Date) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  return String(fecha).slice(0, 10);
+}
+
+// Convertir una hora a formato HH:mm.
+function horaTexto(hora) {
+  if (!hora) return '';
+
+  return String(hora).slice(0, 5);
+}
+
+// Preparar los datos de las citas para la vista.
+function prepararCitas(citas) {
+  return citas.map((c) => ({
+    ...c,
+    fechaISO: fechaISO(c.fecha),
+    horaTexto: horaTexto(c.hora),
+  }));
+}
+
+// Obtener la próxima cita pendiente o confirmada.
+function obtenerProximaCita(citas) {
+  const ahora = new Date();
+
+  const futuras = citas
+    .filter((c) => {
+      if (!['Solicitada', 'Confirmada'].includes(c.estado)) {
+        return false;
+      }
+
+      const fechaHora = new Date(`${c.fechaISO}T${c.horaTexto}:00`);
+
+      return !Number.isNaN(fechaHora.getTime()) && fechaHora >= ahora;
+    })
+    .sort((a, b) => {
+      const fechaA = `${a.fechaISO}T${a.horaTexto}`;
+      const fechaB = `${b.fechaISO}T${b.horaTexto}`;
+
+      return fechaA.localeCompare(fechaB);
+    });
+
+  return futuras[0] || null;
+}
+
+router.get('/', async (req, res, next) => {
+  const usuario = req.session.usuario;
+
+  const datos = {
+    usuario,
+  };
+
+  try {
+    if (usuario.rol === ROLES.MEDICO) {
+      datos.cifras = await cifrasMedico(usuario);
+    }
+
+    if (usuario.rol === ROLES.PROPIETARIO) {
+      const {
+        obtenerMisCitas,
+        obtenerDatosSolicitud,
+      } = require('../../logica/citas/citasPropietarioServicio');
+
+      const [citasOriginales, datosSolicitud] = await Promise.all([
+        obtenerMisCitas(usuario),
+        obtenerDatosSolicitud(usuario),
+      ]);
+
+      datos.citas = prepararCitas(citasOriginales);
+      datos.mascotas = datosSolicitud.mascotas;
+      datos.proximaCita = obtenerProximaCita(datos.citas);
+    }
+
+    renderizar(
+      res,
+      next,
+      `panel/${PANEL_POR_ROL[usuario.rol]}`,
+      datos
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;

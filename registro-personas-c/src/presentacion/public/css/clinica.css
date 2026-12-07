@@ -1,0 +1,405 @@
+/* Modulo clinico. Colores del catalogo Pantone del diseño. */
+:root { --azul: var(--sv-navy); --verdoso: var(--sv-slate); --verde: var(--sv-green); --rojo: var(--sv-red); --gris: var(--sv-gray); }
+.table thead th { background: var(--azul); color: #fff; font-size: .75rem; text-transform: uppercase; }
+.pildora { border: 1px solid var(--azul); border-radius: 1rem; padding: .25rem 1.1rem; color: var(--azul); text-decoration: none; font-size: .85rem; background: #fff; }
+.pildora.activa { background: var(--azul); color: #fff; }
+.tarjeta { background: #fff; border: 1px solid var(--gris); border-radius: .6rem; padding: 1rem; }
+section > .tarjeta, aside > .tarjeta { height: 100%; }
+.tarjeta.alerta { border: 2px solid var(--rojo); background: #fdf0f0; }
+.tarjeta.destacada { border: 2px solid var(--verdoso); background: #eef6f8; }
+.btn-principal { background: var(--azul); color: #fff; }
+.btn-principal:hover { background: #1b3a66; color: #fff; }
+.btn-borde { border: 1px solid var(--azul); color: var(--azul); background: #fff; }
+.btn-rechazar { border: 1px solid var(--rojo); color: var(--rojo); background: #fff; }
+.alert.exito { background: var(--verde); color: #fff; }
+.alert.fallo { background: var(--rojo); color: #fff; }
+.alert.info { background: #e3f0f4; border-color: var(--verdoso); color: var(--azul); }
+.espera, .solicitud { display: block; background: #eef0f0; border-radius: .4rem; padding: .75rem; margin-bottom: .5rem; color: inherit; text-decoration: none; }
+.solicitud.activa { background: var(--verdoso); color: var(--azul); }
+.estado { display: inline-block; border: 1px solid var(--verdoso); border-radius: 1rem; padding: .1rem .7rem; font-size: .8rem; color: var(--azul); }
+.estado-confirmada, .tipo-vacunas { background: var(--verde); border-color: var(--verde); color: #fff; }
+.estado-cancelada, .estado-nopresentada { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.estado-finalizada, .tipo-enmiendas { background: var(--gris); border-color: var(--gris); }
+.estado-enatencion, .tipo-consultas { background: var(--azul); border-color: var(--azul); color: #fff; }
+.vencida { color: var(--rojo); }
+.texto { white-space: pre-line; overflow-wrap: anywhere; }
+dt { font-size: .8rem; color: #55606b; }
+
+/* ===== Tipografia y enfasis del prototipo (UI-17 a UI-25) ===== */
+.d-none { display: none !important; }
+.tarjeta { border-radius: 24px; padding: 22px 24px; border-color: var(--sv-border); }
+.tarjeta h2.h6, .tarjeta .h6 {
+  font-size: 15px; font-weight: bold; text-transform: uppercase; color: var(--azul); letter-spacing: .02em; margin: 0 0 14px;
+}
+.tarjeta .form-label, .content-area .form-label {
+  font-size: 11.5px; font-weight: bold; text-transform: uppercase; color: var(--azul); margin-bottom: 6px;
+}
+.tarjeta .form-control, .tarjeta .form-select {
+  border: 1.5px solid var(--sv-border); border-left: 5px solid var(--verdoso); border-radius: 8px;
+  padding: 10px 12px; font-size: 14px; background-color: #fff;
+}
+.tarjeta .form-control:focus, .tarjeta .form-select:focus { border-color: var(--azul); border-left-color: var(--verdoso); box-shadow: none; }
+.tarjeta .form-control.is-invalid { border-color: var(--rojo); border-left-color: var(--rojo); }
+.tarjeta dt { font-size: 11.5px; font-weight: bold; text-transform: uppercase; color: var(--azul); margin-top: 8px; }
+.tarjeta dd { margin-bottom: 4px; color: var(--sv-text); }
+.table thead th { font-weight: bold; letter-spacing: .03em; padding: 13px 16px; }
+.table tbody td { font-size: 13.5px; vertical-align: middle; }
+.btn-principal, .btn-borde, .btn-rechazar { font-weight: bold; border-radius: 8px; padding: 10px 24px; font-size: 14px; }
+.btn-sm.btn-principal, .btn-sm.btn-borde { padding: 6px 14px; font-size: 13px; }
+.btn-borde { border-width: 2px; }
+.btn-borde:hover { background: var(--sv-slate-light); color: var(--azul); }
+.estado { font-weight: bold; }
+.estado-enatencion { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
+.pildora { font-weight: bold; }
+.subtitulo-paciente { color: var(--sv-muted); font-size: 14px; }
+.subtitulo-paciente strong { color: var(--azul); }
+.titulo-seccion { font-size: 17px; font-weight: bold; text-transform: uppercase; color: var(--azul); margin: 6px 0 2px; width: 100%; }
+.leyenda-obligatorio { text-transform: uppercase; }
+.check-servicio { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; }
+.check-servicio .duracion { color: var(--sv-muted); }
+
+/* Panel de control del medico: mosaicos de un solo titulo */
+.accion-simple { min-height: 80px; }
+.accion-simple strong { margin: 0; text-decoration: underline; font-size: 15px; }
+
+/* Buzon de notificaciones */
+.filtro-leyenda { font-size: 11px; font-weight: bold; text-transform: uppercase; color: var(--sv-muted); margin: 0 0 8px; }
+.filtro-botones { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.btn-filtro {
+  min-width: 190px; text-align: center; padding: 11px 20px; border: 2px solid var(--azul); border-radius: 8px;
+  background: #fff; color: var(--azul); font-size: 13.5px; font-weight: bold; text-decoration: none;
+}
+.btn-filtro.activo { background: var(--azul); color: #fff; }
+.buzon-vacio { text-align: center; color: var(--sv-muted); }
+.buzon-vacio p { margin: 0; }
+.celda-tipo { font-weight: bold; }
+.celda-detalle { font-size: 12.5px; color: var(--sv-muted); margin-top: 2px; }
+.col-acciones { white-space: nowrap; }
+.btn-accion {
+  display: inline-block; padding: 7px 16px; margin: 2px 4px 2px 0; border: 1.5px solid var(--azul); border-radius: 6px; background: #fff;
+  color: var(--azul); font-size: 12.5px; font-weight: bold; text-decoration: none; cursor: pointer;
+}
+.btn-accion.principal { background: var(--azul); color: #fff; }
+.btn-accion:disabled { opacity: .55; cursor: not-allowed; }
+#buzon .badge { font-weight: bold; padding: 5px 16px; border-radius: 14px; }
+.check-servicio.form-check { padding-left: 0; }
+.check-servicio .form-check-input { margin: 0; float: none; width: 2.6em; height: 1.4em; flex: none; }
+.check-servicio .form-check-input:checked { background-color: var(--verde); border-color: var(--verde); }
+
+
+/* MIS CITAS DEL PROPIETARIO */
+
+.mis-citas {
+  width: 100%;
+}
+
+.filtros-mis-citas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.grid-mis-citas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cita-propietario {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cita-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cita-encabezado h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cita-propietario p {
+  margin: 0;
+  color: var(--sv-text);
+  font-size: 14px;
+}
+
+.acciones-cita {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.acciones-cita form {
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .grid-mis-citas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .grid-mis-citas {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   FORMULARIO DE SOLICITUD DE CITAS
+========================================= */
+
+.formulario-cita {
+  max-width: 950px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.formulario-cita h1 {
+  margin: 0 0 28px;
+  color: var(--color-texto, #243247);
+  font-size: 1.6rem;
+}
+
+.formulario-cita .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 24px;
+}
+
+.formulario-cita .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.formulario-cita .form-group label {
+  font-weight: 600;
+  color: var(--color-texto, #243247);
+}
+
+.formulario-cita input,
+.formulario-cita select,
+.formulario-cita textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263548;
+  font: inherit;
+}
+
+.formulario-cita textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.formulario-cita input:focus,
+.formulario-cita select:focus,
+.formulario-cita textarea:focus {
+  outline: none;
+  border-color: #2878c7;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.13);
+}
+
+/* Horarios disponibles */
+
+.horarios-disponibles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.hora-disponible {
+  min-width: 88px;
+  padding: 11px 17px;
+  border: 1px solid #cbd7e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263f5b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.hora-disponible:hover {
+  border-color: #2878c7;
+  background: #edf5fd;
+}
+
+.hora-disponible.seleccionada {
+  border-color: #1769aa;
+  background: #1769aa;
+  color: #fff;
+}
+
+.hora-disponible:focus-visible {
+  outline: 3px solid rgba(40, 120, 199, 0.3);
+  outline-offset: 2px;
+}
+
+.formulario-cita [data-mensaje-horarios] {
+  margin: 10px 0;
+  color: #64748b;
+}
+
+.formulario-cita [data-duracion-cita] {
+  margin: 8px 0 18px;
+  color: #1769aa;
+  font-weight: 600;
+}
+
+/* Botones de acción */
+
+.formulario-cita .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.formulario-cita .form-actions .btn-primary,
+.formulario-cita .form-actions .btn-secondary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.formulario-cita .form-actions .btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.formulario-cita .form-actions .btn-secondary:hover {
+  background: #f1f5f9;
+}
+
+/* Mensajes */
+
+.formulario-cita .alert {
+  margin-bottom: 22px;
+  padding: 13px 16px;
+  border-radius: 8px;
+}
+
+.formulario-cita .alert-error {
+  border: 1px solid #f1b8b8;
+  background: #fff0f0;
+  color: #a52828;
+}
+
+.formulario-cita .alert-success {
+  border: 1px solid #a9d9b8;
+  background: #effaf2;
+  color: #23743b;
+}
+
+/* Adaptación para móviles */
+
+@media (max-width: 650px) {
+  .formulario-cita {
+    padding: 18px;
+  }
+
+  .formulario-cita .form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .formulario-cita .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .formulario-cita .form-actions .btn-primary,
+  .formulario-cita .form-actions .btn-secondary {
+    width: 100%;
+  }
+}
+
+/* Distribución del formulario de solicitud de citas */
+.cita-distribucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cita-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cita-horarios {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  min-height: 260px;
+}
+
+.cita-horarios h2 {
+  font-size: 1.1rem;
+  margin: 0 0 18px;
+}
+
+.cita-horarios .horarios-disponibles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: flex-start;
+}
+
+.cita-horarios .duracion-horario {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cita-horarios .nota-horarios {
+  margin-top: 16px;
+}
+
+.formulario-cita .form-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .cita-distribucion {
+    grid-template-columns: 1fr;
+  }
+
+  .cita-horarios {
+    min-height: auto;
+  }
+}

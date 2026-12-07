@@ -1,0 +1,137 @@
+<%
+  const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\'": "&#39;"
+  }[c]));
+
+  const listaCategorias = (typeof categorias !== "undefined" && Array.isArray(categorias))
+    ? categorias
+    : ((typeof locals !== "undefined" && Array.isArray(locals.categorias)) ? locals.categorias : []);
+
+  const listaServicios = (typeof servicios !== "undefined" && Array.isArray(servicios))
+    ? servicios
+    : ((typeof locals !== "undefined" && Array.isArray(locals.servicios)) ? locals.servicios : []);
+
+  const listaErrores = (typeof errores !== "undefined" && Array.isArray(errores)) ? errores : [];
+  const tieneError = (typeof error !== "undefined" && error);
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Agregar servicio</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Administra los servicios disponibles y su categoría obligatoria.
+      </p>
+
+      <form method="post" action="/administracion/servicios">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label class="form-label" for="Nombre">Nombre</label>
+            <input class="form-control" id="Nombre" type="text" name="Nombre" maxlength="100" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="idCategoria">Categoría</label>
+            <select class="form-control" id="idCategoria" name="idCategoria" required>
+              <option value="">Seleccione...</option>
+              ${listaCategorias.map(cat => {
+                const idCat = cat.idCategoria || cat.id || '';
+                const nombreCat = cat.nombre || cat.Nombre || cat.nombreCategoria || '';
+                return `<option value="${h(idCat)}">${h(nombreCat)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="DuracionEstimada">Duración estimada (minutos)</label>
+            <input class="form-control" id="DuracionEstimada" type="number" name="DuracionEstimada" min="1" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="Descripcion">Descripción</label>
+          <textarea class="form-control" id="Descripcion" name="Descripcion" rows="3"></textarea>
+        </div>
+
+        <div>
+          <button type="submit" class="btn-primary">Guardar servicio</button>
+        </div>
+      </form>
+    </div>
+
+    ${tieneError ? `
+      <div class="alert-banner error" role="alert">
+        <span>${h(error)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    ` : ''}
+
+    ${listaErrores.map(e => `
+      <div class="alert-banner error" role="alert">
+        <span>${h(e.msg)}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>
+    `).join('')}
+
+    <div class="card-panel">
+      <h2 class="section-heading">Servicios registrados</h2>
+
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Servicio</th>
+              <th>Categoría</th>
+              <th>Duración</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaServicios.length === 0
+              ? `<tr><td colspan="5" style="text-align: center; color: var(--sv-muted);">No hay servicios registrados.</td></tr>`
+              : listaServicios.map(s => {
+                  const idSrv = s.idServicio || s.id || '';
+                  const nombreSrv = s.Nombre || s.nombre || '';
+                  const catSrv = s.nombreCategoria || s.categoria || s.Categoria || '';
+                  const durSrv = s.DuracionEstimada ?? s.duracionEstimada ?? '';
+                  const descSrv = s.Descripcion || s.descripcion || '';
+                  const activo = s.Activo !== false && s.Activo !== 0 && String(s.Estado || '').toLowerCase() !== 'inactivo';
+
+                  return `
+                    <tr>
+                      <td>
+                        <div><strong>${h(nombreSrv)}</strong></div>
+                        ${descSrv ? `<small style="color: var(--sv-muted);">${h(descSrv)}</small>` : ''}
+                      </td>
+                      <td>${h(catSrv)}</td>
+                      <td>${durSrv !== '' ? `${h(durSrv)} min` : '—'}</td>
+                      <td>
+                        <span class="badge ${activo ? 'badge-success' : 'badge-danger'}">
+                          ${activo ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td>
+                        <form method="post" action="/administracion/servicios/${h(idSrv)}/estado" style="display: inline;">
+                          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+                          <input type="hidden" name="Activo" value="${activo ? '0' : '1'}">
+                          <button type="submit" class="${activo ? 'btn-table-danger' : 'btn-table-action'}">
+                            ${activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const titulo = 'CATÁLOGO DE SERVICIOS';
+  const tituloPagina = 'CATÁLOGO DE SERVICIOS';
+  const rutaActiva = 'servicios';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

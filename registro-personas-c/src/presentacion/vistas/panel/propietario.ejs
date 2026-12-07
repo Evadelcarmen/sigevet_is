@@ -1,0 +1,628 @@
+<%
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const listaMascotas = Array.isArray(mascotas) ? mascotas : [];
+const listaCitas = Array.isArray(citas) ? citas : [];
+const proxima = typeof proximaCita !== 'undefined' ? proximaCita : null;
+const token = typeof csrfToken !== 'undefined' ? csrfToken : '';
+const nombreUsuario = usuario?.nombre || usuario?.nombrecompleto || 'Propietario';
+
+const ahora = new Date();
+const saludo = ahora.getHours() < 12 ? 'BUENOS DÍAS'
+  : ahora.getHours() < 19 ? 'BUENAS TARDES' : 'BUENAS NOCHES';
+
+const fechaActual = new Intl.DateTimeFormat('es-MX', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+}).format(ahora);
+
+const fechaCorta = (fecha) => {
+  if (!fecha) return '—';
+  const p = String(fecha).slice(0, 10).split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(fecha);
+};
+
+const fechaLarga = (fecha) => {
+  if (!fecha) return 'Fecha no disponible';
+  const p = String(fecha).slice(0, 10).split('-').map(Number);
+  if (p.length !== 3 || p.some(Number.isNaN)) return String(fecha);
+  return new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  }).format(new Date(p[0], p[1] - 1, p[2], 12));
+};
+
+const estados = ['Solicitada', 'Confirmada', 'En atención', 'Finalizada'];
+const indice = proxima ? estados.indexOf(proxima.estado) : -1;
+const estadoActual = indice < 0 ? 0 : indice;
+
+let diasRestantes = null;
+if (proxima?.fechaISO) {
+  const p = proxima.fechaISO.split('-').map(Number);
+  const fechaCita = new Date(p[0], p[1] - 1, p[2]);
+  const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  diasRestantes = Math.max(0, Math.round((fechaCita - hoy) / 86400000));
+}
+
+const puedeGestionar = (estado) =>
+  ['Solicitada', 'Confirmada'].includes(String(estado));
+
+const contenido = `
+<style>
+.owner-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #183047;
+}
+
+.owner-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.owner-welcome h1 {
+  font-size: 25px;
+  margin: 0 0 5px;
+  color: #102d49;
+}
+
+.owner-welcome p {
+  margin: 0;
+  color: #687b8c;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+
+.owner-next {
+  background: #102d49;
+  color: #fff;
+  border-radius: 22px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 22px;
+  min-height: 205px;
+}
+
+.owner-next-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.owner-next-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+.owner-status {
+  display: inline-block;
+  background: #fff;
+  color: #28634e;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.owner-next-main h2 {
+  font-size: 21px;
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.owner-next-main p {
+  font-size: 12px;
+  color: #d4e0e9;
+  margin: 0;
+}
+
+.owner-next-actions {
+  display: flex;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+
+.owner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 13px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.owner-btn-white {
+  background: #fff;
+  color: #102d49;
+}
+
+.owner-btn-red {
+  background: #b92e3b;
+  color: #fff;
+}
+
+.owner-btn-outline {
+  border: 1px solid #b9c8d3;
+  color: #183047;
+  background: #fff;
+}
+
+.owner-next-actions form {
+  margin: 0;
+}
+
+.owner-follow {
+  background: #fff;
+  border-radius: 18px;
+  color: #183047;
+  padding: 16px 19px;
+}
+
+.owner-follow h3 {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.owner-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.owner-timeline-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 35px;
+  font-size: 11px;
+  color: #66798a;
+}
+
+.owner-timeline-step:not(:last-child):after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 22px;
+  height: 20px;
+  width: 2px;
+  background: #cbd6dc;
+}
+
+.owner-dot {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #9db0bd;
+  border-radius: 50%;
+  background: #fff;
+  z-index: 1;
+  flex: none;
+}
+
+.owner-timeline-step.done .owner-dot,
+.owner-timeline-step.current .owner-dot {
+  background: #66aebe;
+  border-color: #66aebe;
+}
+
+.owner-timeline-step.current {
+  font-weight: 800;
+  color: #17364f;
+}
+
+.owner-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.owner-section h2 {
+  font-size: 16px;
+  margin: 0 0 14px;
+  color: #183047;
+}
+
+.owner-pets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.owner-pet {
+  background: #fff;
+  border: 1px solid #cbd2d5;
+  border-radius: 18px;
+  padding: 17px;
+  min-width: 0;
+}
+
+.owner-pet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.owner-pet-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #75adbd;
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  flex: none;
+}
+
+.owner-pet h3 {
+  font-size: 14px;
+  margin: 0 0 3px;
+}
+
+.owner-pet-sub {
+  font-size: 11px;
+  color: #657789;
+}
+
+.owner-pet-data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.owner-pet-data strong {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.owner-pet-data span {
+  font-size: 11px;
+  color: #586b7b;
+  overflow-wrap: anywhere;
+}
+
+.owner-pet .owner-btn {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.owner-heading-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.owner-heading-link a {
+  font-size: 11px;
+  color: #173d5b;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.owner-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.owner-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.owner-table thead th {
+  background: #102d49;
+  color: #fff;
+  text-align: left;
+  padding: 12px 10px;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.owner-table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.owner-table tbody tr:nth-child(even) {
+  background: #f9fafb;
+}
+
+.owner-table tbody td {
+  padding: 12px 10px;
+  font-size: 11px;
+  color: #183047;
+  vertical-align: middle;
+}
+
+.owner-table-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 16px;
+  border: 1px solid #8aa99b;
+  color: #28634e;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.owner-table-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.owner-table-actions form {
+  margin: 0;
+}
+
+.owner-table-actions .owner-btn {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.owner-shortcut-title {
+  font-size: 16px;
+  margin: 0 0 12px;
+  color: #183047;
+}
+
+.owner-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.owner-shortcut {
+  background: #fff;
+  border: 1px solid #aeb9bf;
+  border-radius: 8px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: #183047;
+  min-height: 75px;
+}
+
+.owner-shortcut strong {
+  font-size: 13px;
+}
+
+.owner-shortcut span {
+  font-size: 11px;
+  color: #617384;
+}
+
+.owner-empty {
+  background: #fff;
+  border: 1px solid #d7dfe3;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  color: #6b7d8b;
+  font-size: 12px;
+}
+
+@media(max-width: 1000px) {
+  .owner-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width: 850px) {
+  .owner-next {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-shortcuts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media(max-width: 560px) {
+  .owner-pets {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-shortcuts {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-next {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .owner-follow {
+    border-radius: 14px;
+  }
+}
+</style>
+
+<div class="owner-dashboard">
+
+  <section class="owner-welcome">
+    <div>
+      <h1>${esc(saludo)}, ${esc(nombreUsuario)}</h1>
+      <p>${esc(fechaActual)}</p>
+    </div>
+  </section>
+
+  <section class="owner-next">
+    ${
+      proxima ? `
+        <div class="owner-next-main">
+          <span class="owner-next-label">PRÓXIMA CITA</span>
+          <span class="owner-status">${esc(proxima.estado)}</span>
+          <h2>${esc(fechaLarga(proxima.fechaISO))}, ${esc(proxima.horaTexto || '')}</h2>
+          <p>${diasRestantes === 0 ? 'La cita es hoy' : `Faltan ${diasRestantes ?? '—'} días`}</p>
+
+          <div class="owner-next-actions">
+            ${puedeGestionar(proxima.estado) ? `
+              <a class="owner-btn owner-btn-white" href="/citas/${encodeURIComponent(proxima.idCita)}/modificar">Reprogramar</a>
+              <form method="POST" action="/citas/${encodeURIComponent(proxima.idCita)}/cancelar" onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?')">
+                <input type="hidden" name="_csrf" value="${esc(token)}">
+                <button class="owner-btn owner-btn-red" type="submit">Cancelar</button>
+              </form>
+            ` : ''}
+          </div>
+        </div>
+
+        <aside class="owner-follow">
+          <h3>Seguimiento de tu cita</h3>
+          <div class="owner-timeline">
+            ${estados.map((estado, i) => `
+              <div class="owner-timeline-step ${i < estadoActual ? 'done' : i === estadoActual ? 'current' : ''}">
+                <span class="owner-dot"></span>
+                <span>${esc(estado)}${i === estadoActual ? ' - paso actual' : ''}</span>
+              </div>
+            `).join('')}
+          </div>
+        </aside>
+      ` : `
+        <div class="owner-next-main">
+          <span class="owner-next-label">PRÓXIMA CITA</span>
+          <h2>No tienes citas próximas</h2>
+          <p>Solicita una cita para tu mascota.</p>
+          <div class="owner-next-actions">
+            <a class="owner-btn owner-btn-white" href="/citas/solicitar">Solicitar cita</a>
+          </div>
+        </div>
+
+        <aside class="owner-follow">
+          <h3>Seguimiento de tu cita</h3>
+          <p>No hay una cita próxima para mostrar.</p>
+        </aside>
+      `
+    }
+  </section>
+
+  <div class="owner-columns">
+
+    <section class="owner-section">
+      <h2>Mis mascotas</h2>
+
+      ${
+        listaMascotas.length ? `
+          <div class="owner-pets">
+            ${listaMascotas.map(m => {
+              const especie = String(m.especie || '').toLowerCase();
+              const icono = especie.includes('gato') || especie.includes('felino') ? 'G' : 'M';
+
+              return `
+                <article class="owner-pet">
+                  <div class="owner-pet-head">
+                    <span class="owner-pet-icon">${icono}</span>
+                    <div>
+                      <h3>${esc(m.nombre || 'Sin nombre')}</h3>
+                      <span class="owner-pet-sub">${esc(m.especie || 'Especie no registrada')} - ${esc(m.raza || 'Raza no registrada')}</span>
+                    </div>
+                  </div>
+
+                  <div class="owner-pet-data">
+                    <div><strong>Sexo</strong><span>${esc(m.sexo || '—')}</span></div>
+                    <div><strong>Peso</strong><span>${m.peso == null || m.peso === '' ? '—' : `${esc(m.peso)} kg`}</span></div>
+                    <div><strong>Nacimiento</strong><span>${esc(fechaCorta(m.fechaNacimiento))}</span></div>
+                  </div>
+
+                  <a class="owner-btn owner-btn-outline" href="/citas/solicitar">Solicitar cita</a>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="owner-empty">No tienes mascotas registradas.</div>
+        `
+      }
+    </section>
+
+    <section class="owner-section">
+      <div class="owner-heading-link">
+        <h2>Mis citas</h2>
+        <a href="/citas/mis-citas">Ver todas</a>
+      </div>
+
+      ${
+        listaCitas.length ? `
+          <div class="owner-table-wrapper">
+            <table class="owner-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Hora</th>
+                  <th>Mascota</th>
+                  <th>Estado</th>
+                  <th>Veterinario</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${listaCitas.slice(0, 5).map(c => `
+                  <tr>
+                    <td>${esc(fechaCorta(c.fechaISO || c.fecha))}</td>
+                    <td>${esc(c.horaTexto || c.hora || '—')}</td>
+                    <td>${esc(c.nombrePaciente || '—')}</td>
+                    <td><span class="owner-table-status">${esc(c.estado || 'Sin estado')}</span></td>
+                    <td>${esc(c.nombreVeterinario || 'Sin asignar')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="owner-empty">No tienes citas registradas actualmente.</div>
+        `
+      }
+    </section>
+
+  </div>
+
+  <section>
+    <h2 class="owner-shortcut-title">Accesos directos</h2>
+
+    <div class="owner-shortcuts">
+      <a class="owner-shortcut" href="/citas/solicitar">
+        <strong>＋ Solicitar cita</strong>
+        <span>Elige mascota, servicio y horario</span>
+      </a>
+
+      <a class="owner-shortcut" href="/citas/mis-citas">
+        <strong>▣ Mis citas</strong>
+        <span>Consulta, cambia o cancela una cita</span>
+      </a>
+
+      <a class="owner-shortcut" href="/personas/mis-datos">
+        <strong>♙ Mis datos</strong>
+        <span>Actualiza tu teléfono y correo</span>
+      </a>
+    </div>
+  </section>
+
+</div>
+`;
+
+const titulo = 'Inicio';
+const rutaActiva = 'panel';
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva, usuario, csrfToken }) %>

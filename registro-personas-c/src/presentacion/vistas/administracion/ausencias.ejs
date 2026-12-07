@@ -1,0 +1,89 @@
+<%
+  /* UI-31 Registro de ausencia de veterinarios */
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const vets = (typeof veterinarios !== 'undefined' && Array.isArray(veterinarios)) ? veterinarios : [];
+  const todos = (typeof turnos !== 'undefined' && Array.isArray(turnos)) ? turnos : [];
+  const elegido = (typeof idSeleccionado !== 'undefined' && idSeleccionado) ? Number(idSeleccionado) : null;
+  const ausentes = todos.filter(t => !!t.EstadoAusencia);
+
+  const afectadas = (typeof citasAfectadas !== 'undefined' && citasAfectadas) ? citasAfectadas : {};
+  const dat = (typeof datos !== 'undefined' && datos) ? datos : {};
+  // Una fila por veterinario con sus días de ausencia (periodo) y las citas afectadas.
+  const porVet = [];
+  ausentes.forEach(t => {
+    let g = porVet.find(x => x.id === Number(t.idVeterinario));
+    if (!g) { g = { id: Number(t.idVeterinario), nombre: t.nombrecompleto, dias: [] }; porVet.push(g); }
+    g.dias.push(t.DiaSemana);
+  });
+  const hayAfectadas = porVet.some(g => (afectadas[g.id] || 0) > 0);
+
+  const contenido = `
+    <div class="two-cols">
+      <div class="card-panel">
+        <h2 class="section-heading">Nueva ausencia</h2>
+        <form method="post" action="/administracion/ausencias">
+          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+          <div class="form-group">
+            <label class="form-label" for="idVeterinario">VETERINARIO</label>
+            <select class="form-control" id="idVeterinario" name="idVeterinario" required>
+              ${vets.map(v => `<option value="${h(v.idVeterinario)}" ${Number(v.idVeterinario) === Number(dat.idVeterinario || elegido) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="Desde">DESDE</label>
+              <input class="form-control" type="date" id="Desde" name="Desde" value="${h(dat.Desde)}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="Hasta">HASTA</label>
+              <input class="form-control" type="date" id="Hasta" name="Hasta" value="${h(dat.Hasta)}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="Motivo">MOTIVO/OBSERVACIÓN</label>
+            <textarea class="form-control" id="Motivo" name="Motivo" rows="4" maxlength="255">${h(dat.Motivo)}</textarea>
+          </div>
+          <div class="form-actions" style="justify-content: flex-end;">
+            <button type="submit" class="btn-primary">Registrar ausencia</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card-panel">
+        <h2 class="section-heading">Ausencias registradas</h2>
+        <div class="table-responsive">
+          <table class="sv-table">
+            <thead><tr><th>Veterinario</th><th>Periodo</th><th>Citas afectadas</th></tr></thead>
+            <tbody>
+              ${porVet.length === 0
+                ? '<tr><td colspan="3" class="empty-row">No hay ausencias registradas.</td></tr>'
+                : porVet.map(g => {
+                    const n = afectadas[g.id] || 0;
+                    return `
+                    <tr>
+                      <td>${h(g.nombre)}</td>
+                      <td>${h(g.dias.join(', '))}</td>
+                      <td><span class="badge ${n > 0 ? 'badge-danger' : 'badge-success'}">${n} ${n === 1 ? 'cita' : 'citas'}</span></td>
+                    </tr>`;
+                  }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions" style="justify-content: center; margin-top: 18px;">
+          <a class="btn-primary" href="/citas/reasignar" style="text-decoration: none;">Reasignar citas afectadas</a>
+        </div>
+      </div>
+    </div>
+
+    ${hayAfectadas ? `
+    <div class="alert-banner" role="status" style="background-color: var(--sv-gray); color: var(--sv-navy);">
+      <span>Existen citas programadas en la fecha de ausencia; revise la reasignacion</span>
+      <span class="alert-bell">&#128276;</span>
+    </div>` : ''}
+  `;
+
+  const titulo = 'REGISTRO DE AUSENCIAS DE VETERINARIOS';
+  const tituloPagina = 'REGISTRO DE AUSENCIAS DE VETERINARIOS';
+  const rutaActiva = 'ausencias';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>
