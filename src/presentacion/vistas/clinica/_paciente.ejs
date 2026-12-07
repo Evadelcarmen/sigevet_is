@@ -1,0 +1,10 @@
+<p class="text-muted mb-3">
+  <strong><%= paciente.Nombre %></strong> · <%= paciente.Especie %><%= paciente.Raza ? ' · ' + paciente.Raza : '' %>
+  · Propietario: <%= paciente.propietario %> · Expediente <%= paciente.idExpediente %>
+</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm btn-borde" href="/clinica/pacientes/<%= paciente.idPaciente %>/resumen">Resumen de antecedentes</a>
+  <a class="btn btn-sm btn-borde" href="/clinica/expedientes/<%= paciente.idPaciente %>">Historial clínico</a>
+  <a class="btn btn-sm btn-borde" href="/clinica/pacientes/<%= paciente.idPaciente %>/consulta">Registrar consulta</a>
+  <a class="btn btn-sm btn-borde" href="/clinica/pacientes/<%= paciente.idPaciente %>/vacunacion">Vacunación y cartilla</a>
+</div>

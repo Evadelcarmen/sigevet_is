@@ -1,0 +1,70 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const lista = (typeof revisiones !== "undefined" && Array.isArray(revisiones)) ? revisiones : [];
+  const filtroActual = (typeof filtro !== "undefined" && filtro) ? filtro : '';
+
+  // Fechas en formato local DD/MM/AAAA (sin usar la hora del navegador).
+  const fmtFecha = (f) => {
+    const s = f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
+    const [a, m, d] = s.split('-');
+    return (a && m && d) ? `${d}/${m}/${a}` : h(s);
+  };
+
+  const titulo = 'SEGUIMIENTO DE REVISIONES';
+  const tituloPagina = 'SEGUIMIENTO DE REVISIONES';
+  const rutaActiva = 'revisiones';
+
+  const opcion = (valor, texto) =>
+    `<option value="${valor}" ${filtroActual === valor ? 'selected' : ''}>${texto}</option>`;
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Revisiones pendientes</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Mascotas con una revisión sugerida. Contacte al propietario para agendar la cita.
+      </p>
+
+      <form method="get" action="/citas/revisiones" style="margin-bottom: 16px;">
+        <div class="form-group" style="max-width: 240px;">
+          <label class="form-label" for="estado">Mostrar</label>
+          <select class="form-control" id="estado" name="estado" onchange="this.form.submit()">
+            ${opcion('', 'Todas')}
+            ${opcion('proxima', 'Próximas')}
+            ${opcion('vencida', 'Vencidas')}
+          </select>
+        </div>
+      </form>
+
+      <div style="overflow-x: auto;">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>Mascota</th>
+              <th>Propietario</th>
+              <th>Fecha sugerida</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${lista.length === 0
+              ? '<tr><td colspan="5">No hay revisiones pendientes.</td></tr>'
+              : lista.map(r => `
+                <tr>
+                  <td>${h(r.paciente)}</td>
+                  <td>${h(r.propietario)}</td>
+                  <td>${fmtFecha(r.fechaSugerida)}</td>
+                  <td>${r.vencida ? 'Vencida' : 'Próxima'}</td>
+                  <td><a href="/citas/nueva" class="btn-primary">Agendar cita</a></td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

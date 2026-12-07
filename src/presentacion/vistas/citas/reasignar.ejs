@@ -1,0 +1,83 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const lista = (n) => (typeof locals !== "undefined" && Array.isArray(locals[n])) ? locals[n] : [];
+  const listaCitas = lista('citas');
+  const listaVeterinarios = lista('veterinarios');
+  const listaErrores = lista('errores');
+  const fechaSel = (typeof fecha !== "undefined" && fecha) ? fecha : '';
+  const vetSel = (typeof idVeterinario !== "undefined" && idVeterinario) ? String(idVeterinario) : '';
+  const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
+  const activas = ['Solicitada', 'Confirmada'];
+
+  const titulo = 'REASIGNAR CITAS';
+  const tituloPagina = 'REASIGNAR CITAS';
+  const rutaActiva = 'reasignar';
+
+  const opcionesVet = (sel) => listaVeterinarios.map(v =>
+    `<option value="${h(v.idVeterinario)}" ${String(v.idVeterinario) === sel ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('');
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Reasignar citas</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        Seleccione las citas y el médico destino. Se conserva la fecha y la hora; todas se reasignan o ninguna.
+      </p>
+
+      ${listaErrores.length ? `
+        <div class="alert-banner error" role="alert">
+          <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
+          <span class="alert-bell">&#128276;</span>
+        </div>` : ''}
+
+      <form method="get" action="/citas/reasignar" style="margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end;">
+          <div class="form-group">
+            <label class="form-label" for="fecha">Fecha</label>
+            <input class="form-control" id="fecha" type="date" name="fecha" value="${h(fechaSel)}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filtroVet">Veterinario actual</label>
+            <select class="form-control" id="filtroVet" name="idVeterinario">
+              <option value="">Todos</option>${opcionesVet(vetSel)}
+            </select>
+          </div>
+          <div class="form-group"><button type="submit" class="btn-primary">Filtrar</button></div>
+        </div>
+      </form>
+
+      <form method="post" action="/citas/reasignar">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+        <div style="overflow-x: auto;">
+          <table class="sv-table">
+            <thead><tr><th></th><th>Hora</th><th>Mascota</th><th>Servicio</th><th>Veterinario actual</th><th>Estado</th></tr></thead>
+            <tbody>
+              ${listaCitas.length === 0
+                ? '<tr><td colspan="6">No hay citas para esta fecha.</td></tr>'
+                : listaCitas.map(c => `
+                  <tr>
+                    <td>${activas.includes(c.Estado) ? `<input type="checkbox" name="idsCita" value="${h(c.idCita)}" aria-label="Seleccionar cita ${h(c.idCita)}">` : ''}</td>
+                    <td>${fmtHora(c.Hora)}</td>
+                    <td>${h(c.paciente ?? c.nombrePaciente ?? '')}</td>
+                    <td>${h(c.servicio ?? c.nombreServicio ?? '')}</td>
+                    <td>${h(c.medico ?? c.veterinario ?? '')}</td>
+                    <td>${h(c.Estado)}</td>
+                  </tr>
+                `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px; max-width: 320px;">
+          <label class="form-label" for="idVeterinario">Médico destino</label>
+          <select class="form-control" id="idVeterinario" name="idVeterinario" required>
+            <option value="">Seleccione un veterinario</option>${opcionesVet('')}
+          </select>
+        </div>
+        <button type="submit" class="btn-primary">Reasignar citas seleccionadas</button>
+      </form>
+    </div>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

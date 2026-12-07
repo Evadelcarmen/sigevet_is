@@ -1,0 +1,45 @@
+<div id="buzon" data-csrf="<%= csrfToken %>">
+  <p class="filtro-leyenda">Filtro pendiente / atendida</p>
+  <div class="filtro-botones" role="group" aria-label="Filtrar notificaciones">
+    <% _filtros.forEach(([valor, texto]) => { %>
+      <a href="/notificaciones?estado=<%= valor %>" class="btn-filtro <%= filtroActual === valor ? 'activo' : '' %>">
+        <%= texto %><% if (valor === 'Pendiente') { %> &#9679; <%= _pendientes %><% } %>
+      </a>
+    <% }) %>
+  </div>
+
+  <% if (!avisos || avisos.length === 0) { %>
+    <div class="card-panel buzon-vacio"><p><%= mensajeVacio %></p></div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="sv-table">
+        <thead><tr><th>Tipo</th><th>Detalle</th><th>Hora</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+          <% avisos.forEach((aviso) => { %>
+            <tr data-aviso-id="<%= aviso.idNotificacion %>">
+              <td class="celda-tipo"><%= aviso.Tipo %></td>
+              <td>
+                <%= aviso.titulo %>
+                <div class="celda-detalle">
+                  Propietario: <%= aviso.propietario %><% if (aviso.fechaCita) { %> · Cita: <%= aviso.fechaCita %><% } %><% if (aviso.detalle) { %><br><%= aviso.detalle %><% } %>
+                  <br>Realizado por: <strong><%= aviso.realizadoPor %></strong>
+                </div>
+              </td>
+              <td><%= aviso.fechaHora %></td>
+              <td><span class="estado-aviso badge <%= aviso.atendible ? 'badge-info' : 'badge-muted' %>"><%= aviso.estado %></span></td>
+              <td class="col-acciones">
+                <a href="<%= aviso.urlDestino %>" class="btn-accion <%= aviso.atendible ? 'principal' : '' %>"><%= aviso.textoAccion %></a>
+                <% if (aviso.atendible) { %><button type="button" class="btn-accion btn-marcar-atendida" data-id="<%= aviso.idNotificacion %>">Marcar atendida</button><% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <div id="alerta-buzon" class="alert-banner success d-none" role="status">
+    <span class="alerta-texto"></span><span class="alert-bell">&#128276;</span>
+  </div>
+</div>
+<script src="/js/notificaciones.js" defer></script>

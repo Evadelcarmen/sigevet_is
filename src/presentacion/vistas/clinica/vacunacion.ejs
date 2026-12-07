@@ -1,0 +1,28 @@
+<%- include('_inicio', { encabezado: 'Vacunación y cartilla', rutaActiva: 'vacunacion' }) %>
+<%- include('_paciente') %>
+<div class="row g-3">
+  <section class="col-lg-8">
+    <form method="post" action="/clinica/pacientes/<%= paciente.idPaciente %>/vacunacion" class="tarjeta row g-3 m-0" data-envio-unico>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2 class="h6">Registrar vacuna aplicada</h2>
+      <div class="col-md-6"><label class="form-label" for="idVacuna">Vacuna del catálogo</label><select class="form-select" id="idVacuna" name="idVacuna" required>
+        <option value="">Seleccione</option>
+        <% catalogo.forEach((v) => { %><option value="<%= v.idVacuna %>" <%= Number(datos.idVacuna) === v.idVacuna ? 'selected' : '' %>><%= v.Nombre %> (<%= v.EspecieDestinada %>)</option><% }) %></select></div>
+      <div class="col-md-6"><label class="form-label" for="dosis">Dosis aplicada</label><input class="form-control" id="dosis" name="dosis" maxlength="30" required value="<%= datos.dosis || '' %>"></div>
+      <div class="col-md-6"><label class="form-label" for="fechaAplicacion">Fecha de aplicación</label><input class="form-control" type="date" id="fechaAplicacion" name="fechaAplicacion" max="<%= hoy %>" required value="<%= datos.fechaAplicacion || '' %>"></div>
+      <div class="col-md-6"><label class="form-label" for="proxima">Próximo refuerzo</label><input class="form-control" type="date" id="proxima" name="proxima" value="<%= datos.proxima || '' %>"></div>
+      <div class="col-12"><p class="small mb-2">Médico responsable: <strong><%= usuario.nombre %></strong></p><button class="btn btn-principal">Registrar vacunación</button></div>
+    </form>
+  </section>
+  <aside class="col-lg-4"><div class="tarjeta"><h2 class="h6">Alertas informativas</h2>
+    <% if (!alertas.vencidas.length && !alertas.proximas.length) { %><p class="text-muted mb-0">Sin dosis próximas ni vencidas.</p><% } %>
+    <% alertas.vencidas.forEach((v) => { %><div class="alert fallo py-2"><%= v.vacuna %> vencida (<%= f.fechaLocal(v.ProximaAplicacion) %>)</div><% }) %>
+    <% alertas.proximas.forEach((v) => { %><div class="alert info py-2"><%= v.vacuna %> próxima: <%= f.fechaLocal(v.ProximaAplicacion) %></div><% }) %>
+  </div></aside>
+  <section class="col-12"><div class="tarjeta table-responsive"><h2 class="h6">Cartilla de vacunación</h2><table class="table">
+    <thead><tr><th>Vacuna</th><th>Aplicada</th><th>Dosis</th><th>Veterinario</th><th>Próximo refuerzo</th></tr></thead>
+    <tbody><% if (!cartilla.length) { %><tr><td colspan="5" class="text-muted">Sin vacunas registradas.</td></tr><% } %>
+      <% cartilla.forEach((v) => { %><tr><td><%= v.vacuna %></td><td><%= f.fechaLocal(v.FechaAplicacion) %></td><td><%= v.DosisAplicada %></td><td><%= v.veterinario %></td><td><%= f.fechaLocal(v.ProximaAplicacion) || '—' %></td></tr><% }) %></tbody>
+  </table></div></section>
+</div>
+<%- include('_fin') %>

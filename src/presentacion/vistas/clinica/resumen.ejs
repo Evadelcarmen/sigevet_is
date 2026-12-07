@@ -1,0 +1,30 @@
+<%- include('_inicio', { encabezado: 'Resumen de antecedentes', rutaActiva: 'antecedentes' }) %>
+<%- include('_paciente') %>
+<div class="row g-3">
+  <section class="col-md-4"><div class="tarjeta <%= paciente.Alergias ? 'alerta' : '' %>"><h2 class="h6">Alergias</h2>
+    <p class="texto mb-0"><%= paciente.Alergias || MSG.SIN_ALERGIAS %></p></div></section>
+  <section class="col-md-4"><div class="tarjeta"><h2 class="h6">Vacunas vigentes</h2>
+    <% if (!vacunas.vigentes.length) { %><p class="text-muted mb-1">Sin vacunas vigentes registradas.</p><% } %>
+    <% vacunas.vigentes.forEach((v) => { %><span class="estado estado-confirmada me-1 mb-1"><%= v.vacuna %></span><% }) %>
+    <% vacunas.vencidas.forEach((v) => { %><div class="vencida small"><%= v.vacuna %> vencida (<%= f.fechaLocal(v.ProximaAplicacion) %>)</div><% }) %>
+  </div></section>
+  <section class="col-md-4"><div class="tarjeta <%= paciente.TratamientosVigentes ? 'destacada' : '' %>"><h2 class="h6">Tratamientos activos</h2>
+    <p class="texto mb-0"><%= paciente.TratamientosVigentes || MSG.SIN_TRATAMIENTOS %></p></div></section>
+  <section class="col-md-6"><div class="tarjeta"><h2 class="h6">Última visita</h2>
+    <% if (!ultima) { %><p class="text-muted mb-0"><%= MSG.SIN_CONSULTAS %></p><% } else { %>
+      <dl class="mb-0"><dt>Fecha</dt><dd><%= f.fechaLocal(ultima.FechaHora) %></dd>
+        <dt>Veterinario</dt><dd><%= ultima.veterinario %></dd>
+        <dt>Diagnóstico</dt><dd class="texto"><%= ultima.vigente.diagnostico || 'Sin dato' %></dd>
+        <dt>Seguimiento</dt><dd><%= ultima.vigente.revision ? 'Revisión sugerida: ' + f.fechaLocal(ultima.vigente.revision) : 'Sin revisión sugerida' %></dd></dl>
+    <% } %>
+  </div></section>
+  <section class="col-md-6"><div class="tarjeta"><h2 class="h6">Datos clave</h2>
+    <dl class="mb-0"><dt>Sexo</dt><dd><%= paciente.Sexo || 'Sin dato' %></dd>
+      <dt>Fecha de nacimiento</dt><dd><%= f.fechaLocal(paciente.FechaNacimiento) || 'Sin dato' %></dd>
+      <dt>Peso registrado</dt><dd><%= paciente.Peso ? paciente.Peso + ' kg' : 'Sin dato' %></dd>
+      <dt>Propietario</dt><dd><%= paciente.propietario %></dd><dt>Expediente</dt><dd><%= paciente.idExpediente %></dd>
+      <dt>Consultas</dt><dd><%= totalConsultas %> registradas</dd></dl>
+    <div class="d-flex gap-2 mt-3"><a class="btn btn-principal" href="/clinica/pacientes/<%= paciente.idPaciente %>/consulta">Registrar consulta</a><a class="btn btn-borde" href="/clinica/expedientes/<%= paciente.idPaciente %>">Ver historial</a></div>
+  </div></section>
+</div>
+<%- include('_fin') %>

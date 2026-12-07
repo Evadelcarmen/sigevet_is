@@ -13,8 +13,12 @@ async function mostrarBuzon(req, res, next) {
     const avisos = await buzon.listar({
       rol: usuario.rol, idUsuario: usuario.idUsuario, estado: filtro === 'Todas' ? '' : filtro,
     });
+    const totalPendientes = filtro === 'Pendiente'
+      ? avisos.length
+      : (await buzon.listar({ rol: usuario.rol, idUsuario: usuario.idUsuario, estado: 'Pendiente' })).length;
     return renderizar(res, next, 'notificaciones/buzon', {
       titulo: 'Buzón de notificaciones',
+      totalPendientes,
       usuario,
       avisos,
       filtroActual: filtro,

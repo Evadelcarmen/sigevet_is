@@ -1,0 +1,118 @@
+﻿<%
+  const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const lista = (nombre) => (typeof locals !== "undefined" && Array.isArray(locals[nombre])) ? locals[nombre] : [];
+  const listaVeterinarios = lista('veterinarios');
+  const listaServicios = lista('servicios');
+  const listaPacientes = lista('pacientes');
+  const listaErrores = lista('errores');
+  const d = (typeof datos !== "undefined" && datos) ? datos : {};
+
+  const esPropietario = ((typeof usuario !== "undefined" && usuario && usuario.rol) || '').toLowerCase() === 'propietario';
+  const titulo = esPropietario ? 'SOLICITAR CITA' : 'REGISTRAR CITA';
+  const tituloPagina = titulo;
+  const rutaActiva = esPropietario ? 'solicitar-cita' : 'registrar-cita';
+  const accion = esPropietario ? '/citas/solicitar' : '/citas/nueva';
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">${esPropietario ? 'Solicitar cita' : 'Registrar cita'}</h2>
+      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
+        ${esPropietario
+          ? 'Su solicitud quedará pendiente hasta que la recepción la confirme.'
+          : 'La cita registrada por recepción queda confirmada de inmediato.'}
+      </p>
+
+      ${listaErrores.length ? `
+        <div class="alert-banner error" role="alert" style="margin-bottom: 16px; background-color: #fee2e2; color: #991b1b; padding: 10px; border-radius: 4px; border: 1px solid #f87171;">
+          <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
+        </div>` : ''}
+
+      <form method="post" action="${accion}" id="formCita">
+        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+          
+          <!-- COLUMNA IZQUIERDA: DATOS -->
+          <div>
+            ${esPropietario ? `
+              <div class="form-group">
+                <label class="form-label" for="idPaciente">Mascota</label>
+                <select class="form-control" id="idPaciente" name="idPaciente" required>
+                  <option value="">Seleccione una mascota</option>
+                  ${listaPacientes.map(p => `<option value="${h(p.idPaciente)}" ${String(d.idPaciente) === String(p.idPaciente) ? 'selected' : ''}>${h(p.nombre)}${p.especie ? ' · ' + h(p.especie) : ''}</option>`).join('')}
+                </select>
+              </div>
+            ` : `
+              <div class="form-group">
+                <label class="form-label" for="busquedaPaciente">Buscar mascota o propietario</label>
+                <input class="form-control" id="busquedaPaciente" type="text" autocomplete="off" placeholder="Nombre, correo o teléfono">
+                <select class="form-control" id="idPaciente" name="idPaciente" required style="margin-top: 8px;">
+                  <option value="">Busque y seleccione una mascota</option>
+                </select>
+              </div>
+            `}
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label class="form-label" for="idVeterinario">Veterinario</label>
+              <select class="form-control" id="idVeterinario" name="idVeterinario" required>
+                <option value="">Seleccione un veterinario</option>
+                ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(d.idVeterinario) === String(v.idVeterinario) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label class="form-label" for="idServicio">Servicio</label>
+              <select class="form-control" id="idServicio" name="idServicio" required>
+                <option value="">Seleccione un servicio</option>
+                ${listaServicios.map(s => {
+                  const idS = s.idServicio ?? s.id ?? '';
+                  const nom = s.nombre || s.Nombre || ('Servicio #' + idS);
+                  return `<option value="${h(idS)}" ${String(d.idServicio) === String(idS) ? 'selected' : ''}>${h(nom)}</option>`;
+                }).join('')}
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label class="form-label" for="fecha">Fecha</label>
+              <input class="form-control" id="fecha" type="date" name="fecha" value="${h(d.fecha)}" required>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label class="form-label" for="motivo">Motivo (opcional)</label>
+              <textarea class="form-control" id="motivo" name="motivo" rows="3" maxlength="250">${h(d.motivo)}</textarea>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA: HORARIOS -->
+          <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+            <label class="form-label" style="font-weight: bold; margin-bottom: 16px; display: block; color: #1e293b;">Hora Disponible</label>
+            
+            <div id="contenedor-horas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px;">
+              <span style="color: #64748b; font-size: 13px; grid-column: 1 / -1;">Elija servicio, veterinario y fecha para ver horarios.</span>
+            </div>
+            
+            <!-- Input oculto que guarda la hora seleccionada -->
+            <input type="hidden" name="hora" id="horaSeleccionada" required>
+
+            <div style="margin-top: 20px; font-size: 12px; color: #475569; background: #e2e8f0; padding: 12px; border-radius: 6px;">
+              <strong>Nota:</strong> El bloque se calcula según la duración del servicio. No se permiten traslapes ni días de ausencia.
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin-top: 32px; display: flex; gap: 16px; justify-content: center; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+          <button type="submit" class="btn-primary" style="min-width: 150px; padding: 10px 20px; background-color: #1e293b; color: white; border: none; border-radius: 4px; cursor: pointer;">Enviar solicitud</button>
+          <a href="/citas/mis-citas" style="min-width: 150px; text-align: center; padding: 10px 20px; border: 1px solid #cbd5e1; border-radius: 4px; text-decoration: none; color: #334155;">Cancelar</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Llamada al archivo externo para evitar el bloqueo del CSP -->
+    <script src="/js/citas-nueva.js" defer></script>
+  `;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

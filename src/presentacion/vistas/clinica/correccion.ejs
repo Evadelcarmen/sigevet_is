@@ -1,0 +1,30 @@
+<%- include('_inicio', { encabezado: 'Corrección de nota clínica', rutaActiva: 'historial' }) %>
+<%- include('_paciente') %>
+<section class="tarjeta mb-3"><h2 class="h6">Nota original</h2>
+  <p class="small">Consulta del <%= f.fechaHoraLocal(consulta.FechaHora) %> · <%= consulta.veterinario %> · Registrada hace <%= Math.floor(horas) %> horas
+    (<%= directa ? 'dentro del límite de 24 horas' : 'supera las 24 horas' %>)</p>
+  <dl class="mb-0"><% Object.keys(CAMPOS).forEach((c) => { %><dt><%= c %><%= String(consulta[CAMPOS[c]] ?? '') !== valores[c] ? ' (valor vigente tras enmienda)' : '' %></dt>
+    <dd class="texto"><%= (c === 'Fecha sugerida de revisión' ? f.fechaLocal(valores[c]) : valores[c]) || '(vacío)' %></dd><% }) %></dl>
+</section>
+<% if (!directa) { %><div class="alert info">La nota supera las 24 horas. La corrección quedará pendiente hasta que el director la apruebe.</div><% } %>
+<form id="form-correccion" method="post" action="/clinica/consultas/<%= consulta.idConsulta %>/correccion" class="tarjeta row g-3 m-0" data-envio-unico>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h2 class="h6">Nota aclaratoria</h2>
+  <div class="col-md-4"><label class="form-label" for="campo">Dato a corregir</label><select class="form-select" id="campo" name="campo" required>
+    <option value="">Seleccione</option><% Object.keys(CAMPOS).forEach((c) => { %><option <%= datos.campo === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+  <div class="col-12"><label class="form-label" for="nuevoValor">Nuevo valor o aclaración</label>
+    <textarea class="form-control" id="nuevoValor" name="nuevoValor" rows="3" maxlength="5000" required><%= datos.nuevoValor || '' %></textarea>
+    <div class="form-text">Para la fecha de revisión use DD/MM/AAAA. El peso va en kilogramos.</div></div>
+  <div class="col-12"><label class="form-label" for="motivo">Motivo (obligatorio)</label>
+    <textarea class="form-control" id="motivo" name="motivo" rows="2" maxlength="1000" required><%= datos.motivo || '' %></textarea></div>
+  <div class="col-12">
+    <% if (directa) { %><button class="btn btn-principal">Registrar nota aclaratoria</button>
+    <% } else { %><button type="button" class="btn btn-principal" data-confirmar-envio="modal-24h" data-form="form-correccion">Registrar nota aclaratoria</button><% } %>
+  </div>
+</form>
+<% if (!directa) { %>
+<%- include('../parciales/modal', { id: 'modal-24h', titulo: 'La nota supera las 24 horas.', contenido: '<p class="fw-bold" style="color: var(--sv-red);">La corrección queda pendiente hasta que el director la apruebe.</p><button type="submit" form="form-correccion" class="btn btn-borde">Enviar solicitud a Dirección</button>' }) %>
+<% } %>
+<% if (enmiendas.length) { %><h2 class="h6 mt-4">Enmiendas anteriores</h2>
+  <% enmiendas.forEach((m) => { %><div class="tarjeta mb-2"><%- include('_enmienda', { m: { director: '', ...m }, fechaNota: consulta.FechaHora }) %></div><% }) %><% } %>
+<%- include('_fin') %>
