@@ -158,11 +158,10 @@
             Fecha de nacimiento
           </label>
           <input class="form-control"
-                 type="text"
+                 type="date"
                  id="fechaNacimiento"
                  name="fechaNacimiento"
-                 placeholder="DD/MM/AAAA"
-                 pattern="\\d{2}/\\d{2}/\\d{4}"
+                 max="${new Date().toISOString().slice(0, 10)}"
                  value="${h(d.fechaNacimiento)}">
         </div>
 

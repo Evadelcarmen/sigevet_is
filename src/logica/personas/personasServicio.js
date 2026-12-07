@@ -439,9 +439,7 @@ async function obtenerDatosEdicion(idPaciente, actor) {
       especie: paciente.especie,
       raza: paciente.raza || '',
       sexo: paciente.sexo || '',
-      fechaNacimiento: fecha
-        ? `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}/${fecha.slice(0, 4)}`
-        : '',
+      fechaNacimiento: fecha,
       peso: paciente.peso ?? ''
     }
   };
@@ -479,15 +477,17 @@ async function actualizarDatosPersonas(idPaciente, datos, actor) {
   let fechaNacimiento = String(datos.fechaNacimiento || '').trim() || null;
 
 if (fechaNacimiento) {
-  const coincidencia = fechaNacimiento.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  // El calendario del navegador envía AAAA-MM-DD; también se acepta DD/MM/AAAA.
+  const iso = fechaNacimiento.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const local = fechaNacimiento.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
 
-  if (!coincidencia) {
-    throw crearError('La fecha debe tener el formato DD/MM/AAAA.');
+  if (!iso && !local) {
+    throw crearError('La fecha de nacimiento no es válida.');
   }
 
-  const dia = Number(coincidencia[1]);
-  const mes = Number(coincidencia[2]);
-  const anio = Number(coincidencia[3]);
+  const dia = Number(iso ? iso[3] : local[1]);
+  const mes = Number(iso ? iso[2] : local[2]);
+  const anio = Number(iso ? iso[1] : local[3]);
 
   const fechaComprobacion = new Date(Date.UTC(anio, mes - 1, dia));
 

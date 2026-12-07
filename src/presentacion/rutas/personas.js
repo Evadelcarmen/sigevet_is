@@ -87,7 +87,7 @@ router.post(
     body('fechaNacimiento')
       .optional({ checkFalsy: true })
       .trim()
-      .matches(/^\d{2}\/\d{2}\/\d{4}$/)
+      .matches(/^(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})$/)
       .withMessage('La fecha debe tener el formato DD/MM/AAAA.'),
 
     body('peso')
