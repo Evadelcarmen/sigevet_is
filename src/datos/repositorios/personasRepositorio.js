@@ -57,7 +57,6 @@ async function crearExpediente(idPaciente, cx = pool) {
   return resultado.insertId;
 }
 
-
 // Detectar posibles propietarios duplicados antes del registro.
 async function detectarPropietariosDuplicados(datos, cx = pool) {
   const correo = String(datos.correo || '')
@@ -192,10 +191,92 @@ async function buscarPropietariosYPacientes(filtros = {}, cx = pool) {
   return filas;
 }
 
+// UI-07: consultar los datos del paciente y su propietario
+// y bloquear ambos registros durante la transacción.
+async function buscarPacienteParaEdicion(idPaciente, cx = pool) {
+  const [filas] = await cx.query(
+    `SELECT
+       p.idPaciente,
+       p.idPropietario,
+       p.Nombre AS nombrePaciente,
+       p.Especie AS especie,
+       p.Raza AS raza,
+       p.Sexo AS sexo,
+       p.FechaNacimiento AS fechaNacimiento,
+       p.Peso AS peso,
+       pr.idUsuario,
+       pr.telefono,
+       pr.Domicilio AS domicilio
+     FROM Paciente p
+     INNER JOIN Propietario pr
+       ON pr.idPropietario = p.idPropietario
+     WHERE p.idPaciente = :idPaciente
+     LIMIT 1
+     FOR UPDATE`,
+    { idPaciente }
+  );
+
+  return filas[0] || null;
+}
+
+// UI-07: actualizar los datos de contacto del propietario.
+async function actualizarPropietario({
+  idPropietario,
+  telefono,
+  domicilio
+}, cx = pool) {
+  const [resultado] = await cx.query(
+    `UPDATE Propietario
+        SET telefono = :telefono,
+            Domicilio = :domicilio
+      WHERE idPropietario = :idPropietario`,
+    { idPropietario, telefono, domicilio }
+  );
+
+  return resultado.affectedRows;
+}
+
+// UI-07: actualizar las características del paciente.
+// No modifica su expediente clínico ni su historial.
+async function actualizarPaciente({
+  idPaciente,
+  nombre,
+  especie,
+  raza,
+  sexo,
+  fechaNacimiento,
+  peso
+}, cx = pool) {
+  const [resultado] = await cx.query(
+    `UPDATE Paciente
+        SET Nombre = :nombre,
+            Especie = :especie,
+            Raza = :raza,
+            Sexo = :sexo,
+            FechaNacimiento = :fechaNacimiento,
+            Peso = :peso
+      WHERE idPaciente = :idPaciente`,
+    {
+      idPaciente,
+      nombre,
+      especie,
+      raza,
+      sexo,
+      fechaNacimiento,
+      peso
+    }
+  );
+
+  return resultado.affectedRows;
+}
+
 module.exports = {
   crearPropietario,
   crearPaciente,
   crearExpediente,
   buscarPropietariosYPacientes,
-  detectarPropietariosDuplicados
+  detectarPropietariosDuplicados,
+  buscarPacienteParaEdicion,
+  actualizarPropietario,
+  actualizarPaciente
 };

@@ -1,79 +1,405 @@
+
 <%
-  const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const b = (typeof busqueda !== 'undefined' && busqueda) ? busqueda : {};
-  const res = (typeof resultado !== 'undefined' && resultado) ? resultado : null;
-  const pacientes = b.pacientes || [];
-  const propietarios = b.propietarios || [];
-  const ps = b.pacienteSel;
-  const os = b.propietarioSel;
-  const q = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '')
-    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  const estado = { qPaciente: b.qPaciente, idPaciente: b.idPaciente, qPropietario: b.qPropietario, idPropietarioNuevo: b.idPropietarioNuevo };
+const h = (valor) => String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[caracter]));
 
-  const listaPacientes = pacientes.length === 0 ? '' : `
-    <ul class="lista-seleccion">
-      ${pacientes.map((f) => `
-        <li><a class="${Number(f.idPaciente) === b.idPaciente ? 'elegido' : ''}" href="/personas/titularidad?${q({ ...estado, idPaciente: f.idPaciente })}">
-          ${h(f.nombrePaciente)} · ${h(f.especie)}${f.raza ? ' · ' + h(f.raza) : ''} <span>Titular: ${h(f.nombrePropietario)}</span></a></li>`).join('')}
-    </ul>`;
-  const listaPropietarios = propietarios.length === 0 ? '' : `
-    <ul class="lista-seleccion">
-      ${propietarios.map((f) => `
-        <li><a class="${Number(f.idPropietario) === b.idPropietarioNuevo ? 'elegido' : ''}" href="/personas/titularidad?${q({ ...estado, idPropietarioNuevo: f.idPropietario })}">
-          ${h(f.nombrePropietario)} <span>${h(f.correo)}</span></a></li>`).join('')}
-    </ul>`;
-  const sinResultados = (texto, lista) => (texto && lista.length === 0 ? '<p class="sin-resultados">No se encontraron coincidencias.</p>' : '');
+const contenido = `
+<style>
+.ui08-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
 
-  const contenido = `
-    <div class="titularidad-grid">
-      <section class="card-panel">
-        <h2 class="section-heading">1. Paciente</h2>
-        <form method="get" action="/personas/titularidad">
-          ${b.idPropietarioNuevo ? `<input type="hidden" name="idPropietarioNuevo" value="${h(b.idPropietarioNuevo)}">` : ''}
-          ${b.qPropietario ? `<input type="hidden" name="qPropietario" value="${h(b.qPropietario)}">` : ''}
-          <label class="form-label" for="qPaciente">Buscar paciente</label>
-          <div class="buscador"><input class="form-control" id="qPaciente" name="qPaciente" maxlength="150" placeholder="Nombre de la mascota" value="${h(b.qPaciente)}"><button class="btn-primary" type="submit">Buscar</button></div>
-        </form>
-        ${listaPacientes}${sinResultados(b.qPaciente, pacientes)}
-        <dl class="datos-seleccion">
-          <dt>Paciente</dt><dd>${ps ? `${h(ps.nombrePaciente)} - ${h(ps.especie)}${ps.raza ? ' - ' + h(ps.raza) : ''}` : '—'}</dd>
-          <dt>Titular actual</dt><dd>${ps ? h(ps.nombrePropietario) : '—'}</dd>
-        </dl>
-      </section>
+.ui08-card {
+  background: var(--sv-white);
+  border: 1px solid var(--sv-border);
+  border-radius: 18px;
+  padding: 24px;
+}
 
-      <section class="card-panel">
-        <h2 class="section-heading">2. Nuevo propietario responsable</h2>
-        <form method="get" action="/personas/titularidad">
-          ${b.idPaciente ? `<input type="hidden" name="idPaciente" value="${h(b.idPaciente)}">` : ''}
-          ${b.qPaciente ? `<input type="hidden" name="qPaciente" value="${h(b.qPaciente)}">` : ''}
-          <label class="form-label" for="qPropietario">Buscar propietario</label>
-          <div class="buscador"><input class="form-control" id="qPropietario" name="qPropietario" maxlength="150" placeholder="Nombre del propietario" value="${h(b.qPropietario)}"><button class="btn-primary" type="submit">Buscar</button></div>
-        </form>
-        ${listaPropietarios}${sinResultados(b.qPropietario, propietarios)}
-        <dl class="datos-seleccion">
-          <dt>Seleccionado</dt><dd>${os ? h(os.nombrePropietario) : '—'}</dd>
-          <dt>Teléfono</dt><dd>${os ? h(os.telefono) : '—'}</dd>
-          <dt>Correo</dt><dd>${os ? h(os.correo) : '—'}</dd>
-        </dl>
-      </section>
-    </div>
+.ui08-card h2 {
+  color: var(--sv-navy);
+  font-size: 17px;
+  margin: 0 0 18px;
+}
 
-    <form method="post" action="/personas/titularidad" class="card-panel">
-      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
-      <input type="hidden" name="idPaciente" value="${h(b.idPaciente)}">
-      <input type="hidden" name="idPropietarioNuevo" value="${h(b.idPropietarioNuevo)}">
-      <h2 class="section-heading">3. Confirmación</h2>
-      <p class="nota-gris">Se conserva íntegro el historial clínico, las consultas y la cartilla. El propietario anterior deja de ver la mascota en su portal.</p>
-      ${res ? `<p class="nota-gris">${h(res.nombrePaciente)}: de ${h(res.nombrePropietarioAnterior)} a ${h(res.nombrePropietarioNuevo)}.</p>` : ''}
-      <label class="check-confirmar"><input type="checkbox" name="confirmar" value="si"> Confirmo la transferencia de titularidad</label>
-      <div class="acciones-form">
-        <a class="btn-borde-azul" href="/panel">Cancelar</a>
-        <button class="btn-primary" type="submit">Transferir titularidad</button>
+.ui08-search {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ui08-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui08-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.ui08-results:empty {
+  display: none;
+}
+
+.ui08-result {
+  border: 1px solid var(--sv-border);
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  color: var(--sv-text);
+}
+
+.ui08-result:hover,
+.ui08-result.selected {
+  border-color: var(--sv-navy);
+  background: var(--sv-slate-light);
+}
+
+.ui08-result strong {
+  display: block;
+  color: var(--sv-navy);
+  margin-bottom: 4px;
+}
+
+.ui08-result small {
+  color: var(--sv-muted);
+}
+
+.ui08-selected {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--sv-bg);
+  min-height: 105px;
+}
+
+.ui08-selected h3 {
+  color: var(--sv-navy);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.ui08-data {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ui08-data p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ui08-data span {
+  display: block;
+  color: var(--sv-muted);
+  margin-bottom: 3px;
+}
+
+/* Historial clínico del paciente */
+.ui08-history {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sv-border);
+}
+
+.ui08-history h3 {
+  color: var(--sv-navy);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.ui08-history h4 {
+  color: var(--sv-navy);
+  font-size: 13px;
+  margin: 16px 0 10px;
+}
+
+.ui08-history-summary {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sv-white);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.ui08-history-item {
+  background: var(--sv-white);
+  border: 1px solid var(--sv-border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+
+.ui08-history-item strong {
+  display: block;
+  color: var(--sv-navy);
+  margin-bottom: 7px;
+}
+
+.ui08-history-item p {
+  margin: 5px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ui08-history-muted {
+  color: var(--sv-muted);
+  font-size: 12px;
+}
+
+.ui08-history-status {
+  color: var(--sv-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ui08-confirm {
+  margin-top: 22px;
+}
+
+.ui08-confirm p {
+  color: var(--sv-text);
+  line-height: 1.6;
+}
+
+.ui08-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 15px;
+}
+
+.ui08-check input {
+  margin-top: 4px;
+}
+
+.ui08-message {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.ui08-message.error {
+  color: var(--sv-red);
+}
+
+.ui08-message.success {
+  color: var(--sv-green);
+}
+
+@media(max-width:800px) {
+  .ui08-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width:480px) {
+  .ui08-search {
+    flex-direction: column;
+  }
+
+  .ui08-data {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div class="page-heading">
+  <h1>TRANSFERENCIA DE TITULARIDAD</h1>
+  <p>Asigne un nuevo propietario responsable a la mascota.</p>
+</div>
+
+${error ? `<div class="alert-banner error">${h(error)}</div>` : ''}
+${resultado ? `<div class="alert-banner success">${h(resultado.mensaje || 'Titularidad actualizada exitosamente.')}</div>` : ''}
+
+<form id="form-transferencia" method="POST" action="/personas/titularidad">
+
+  <input
+    type="hidden"
+    name="_csrf"
+    value="${h(typeof csrfToken !== 'undefined' ? csrfToken : '')}"
+  >
+
+  <input
+    type="hidden"
+    name="idPaciente"
+    id="ui08-id-paciente"
+  >
+
+  <input
+    type="hidden"
+    name="idPropietarioNuevo"
+    id="ui08-id-propietario"
+  >
+
+  <div class="ui08-container">
+
+    <!-- PACIENTE -->
+    <section class="ui08-card">
+
+      <h2>1. PACIENTE</h2>
+
+      <h3>BUSCAR PACIENTE</h3>
+
+      <div class="ui08-search">
+        <input
+          class="form-control"
+          id="ui08-buscar-paciente"
+          type="search"
+          placeholder="Nombre del paciente o propietario"
+        >
+
+        <button
+          class="btn-primary"
+          type="button"
+          id="ui08-btn-paciente"
+        >
+          Buscar
+        </button>
       </div>
-    </form>
-  `;
-  const titulo = 'TRANSFERENCIA DE TITULARIDAD';
-  const rutaActiva = 'titularidad';
-  const aviso = res ? (res.mensaje || 'Titularidad actualizada exitosamente.') : null;
+
+      <div class="ui08-selected">
+
+        <h3>Paciente seleccionado</h3>
+
+        <div
+          class="ui08-results"
+          id="ui08-resultados-paciente"
+          aria-live="polite"
+        ></div>
+
+        <div id="ui08-detalle-paciente">
+          Seleccione un paciente de los resultados.
+        </div>
+
+        <div
+          id="ui08-historial-paciente"
+          class="ui08-history"
+          aria-live="polite"
+        ></div>
+
+      </div>
+
+    </section>
+
+    <!-- NUEVO PROPIETARIO -->
+    <section class="ui08-card">
+
+      <h2>2. NUEVO PROPIETARIO RESPONSABLE</h2>
+
+      <h3>BUSCAR PROPIETARIO</h3>
+
+      <div class="ui08-search">
+
+        <input
+          class="form-control"
+          id="ui08-buscar-propietario"
+          type="search"
+          placeholder="Nombre, teléfono o correo"
+        >
+
+        <button
+          class="btn-primary"
+          type="button"
+          id="ui08-btn-propietario"
+        >
+          Buscar
+        </button>
+
+      </div>
+
+      <div class="ui08-selected">
+
+        <h3>Propietario seleccionado</h3>
+
+        <div
+          class="ui08-results"
+          id="ui08-resultados-propietario"
+          aria-live="polite"
+        ></div>
+
+        <div id="ui08-detalle-propietario">
+          Seleccione un propietario de los resultados.
+        </div>
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- CONFIRMACION -->
+  <section class="ui08-card ui08-confirm">
+
+    <h2>3. CONFIRMACIÓN</h2>
+
+    <p>
+      Se conserva íntegro el historial clínico, las consultas y la cartilla.
+      El propietario anterior deja de ver la mascota en su portal.
+    </p>
+
+    <label class="ui08-check">
+
+      <input
+        type="checkbox"
+        id="ui08-confirmar"
+        required
+      >
+
+      <span>
+        Confirmo la transferencia de titularidad.
+      </span>
+
+    </label>
+
+    <div
+      id="ui08-mensaje"
+      class="ui08-message"
+      aria-live="polite"
+    ></div>
+
+  </section>
+
+  <!-- BOTONES -->
+  <div class="form-actions">
+
+    <a
+      href="/personas/busqueda"
+      class="btn-secondary"
+    >
+      Cancelar
+    </a>
+
+    <button
+      type="submit"
+      class="btn-primary"
+      id="ui08-transferir"
+      disabled
+    >
+      Transferir Titularidad
+    </button>
+
+  </div>
+
+</form>
+`;
+
 %>
-<%- include('../parciales/pagina', { contenido, titulo, rutaActiva, aviso }) %>
+<%- include('../parciales/pagina', { contenido, titulo }) %>
+<script src="/js/cambio-titularidad.js" defer></script>

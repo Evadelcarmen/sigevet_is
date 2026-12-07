@@ -26,7 +26,6 @@ async function registrar(req, res, next) {
       titulo: 'Registro completado',
       resultado
     });
-
   } catch (error) {
     if (error.status === 409) {
       return renderizar(res, next, 'personas/registro', {
@@ -51,7 +50,6 @@ async function detectarDuplicados(req, res, next) {
     res.set('Cache-Control', 'no-store');
 
     return res.status(200).json(resultado);
-
   } catch (error) {
     if (error.status === 400 || error.status === 401) {
       return res.status(error.status).json({
@@ -85,48 +83,18 @@ async function buscar(req, res, next) {
       filtros: req.query,
       resultados
     });
-
   } catch (error) {
     return next(error);
   }
 }
 
 // UI-08: mostrar la pantalla de cambio de titularidad.
-// La busqueda va por GET: ?qPaciente=Luna&idPaciente=3&qPropietario=Hector&idPropietarioNuevo=7
-async function mostrarCambioTitularidad(req, res, next) {
-  try {
-    const texto = (v) => (typeof v === 'string' ? v.trim().slice(0, 150) : '');
-    const entero = (v) => (/^\d+$/.test(String(v || '')) ? Number(v) : null);
-    const qPaciente = texto(req.query.qPaciente);
-    const qPropietario = texto(req.query.qPropietario);
-    const idPaciente = entero(req.query.idPaciente);
-    const idPropietarioNuevo = entero(req.query.idPropietarioNuevo);
-    const actor = req.session.usuario;
-
-    const filasPacientes = qPaciente
-      ? (await personasServicio.buscarPropietariosYPacientes({ nombrePaciente: qPaciente }, actor)).filter((f) => f.idPaciente)
-      : [];
-    const filasPropietarios = qPropietario
-      ? await personasServicio.buscarPropietariosYPacientes({ nombrePropietario: qPropietario }, actor)
-      : [];
-    // Un propietario aparece una sola vez aunque tenga varias mascotas.
-    const propietarios = [...new Map(filasPropietarios.map((f) => [f.idPropietario, f])).values()];
-
-    return renderizar(res, next, 'personas/cambio-titularidad', {
-      titulo: 'Cambio de titularidad',
-      resultado: null,
-      error: null,
-      busqueda: {
-        qPaciente, qPropietario, idPaciente, idPropietarioNuevo,
-        pacientes: filasPacientes,
-        propietarios,
-        pacienteSel: filasPacientes.find((f) => Number(f.idPaciente) === idPaciente) || null,
-        propietarioSel: propietarios.find((f) => Number(f.idPropietario) === idPropietarioNuevo) || null
-      }
-    });
-  } catch (error) {
-    return next(error);
-  }
+function mostrarCambioTitularidad(req, res, next) {
+  return renderizar(res, next, 'personas/cambio-titularidad', {
+    titulo: 'Cambio de titularidad',
+    resultado: null,
+    error: null
+  });
 }
 
 // UI-08: procesar el cambio de titularidad de una mascota.
@@ -144,7 +112,6 @@ async function cambiarTitularidad(req, res, next) {
       resultado,
       error: null
     });
-
   } catch (error) {
     if ([400, 403, 404, 409].includes(error.status)) {
       return renderizar(res, next, 'personas/cambio-titularidad', {
@@ -158,6 +125,93 @@ async function cambiarTitularidad(req, res, next) {
   }
 }
 
+// UI-07: mostrar formulario de edición.
+async function mostrarEdicion(req, res, next) {
+  try {
+    const resultado = await personasServicio.obtenerDatosEdicion(
+      req.params.idPaciente,
+      req.session.usuario
+    );
+
+    res.set('Cache-Control', 'no-store');
+
+    return renderizar(res, next, 'personas/edicion', {
+      titulo: 'Actualización de propietario y paciente',
+      idPaciente: resultado.idPaciente,
+      datos: resultado.datos,
+      resultado: null,
+      error: null
+    });
+  } catch (error) {
+    if ([400, 401, 403, 404].includes(error.status)) {
+      return renderizar(res, next, 'parciales/error', {
+        titulo: 'No fue posible abrir la edición',
+        mensaje: error.message
+      }, error.status);
+    }
+
+    return next(error);
+  }
+}
+
+// UI-07: procesar actualización.
+async function actualizarDatos(req, res, next) {
+  try {
+    const resultado = await personasServicio.actualizarDatosPersonas(
+      req.params.idPaciente,
+      req.body,
+      req.session.usuario
+    );
+
+    const actualizados = await personasServicio.obtenerDatosEdicion(
+      req.params.idPaciente,
+      req.session.usuario
+    );
+
+    res.set('Cache-Control', 'no-store');
+
+    return renderizar(res, next, 'personas/edicion', {
+      titulo: 'Actualización de propietario y paciente',
+      idPaciente: actualizados.idPaciente,
+      datos: actualizados.datos,
+      resultado,
+      error: null
+    });
+  } catch (error) {
+    if ([400, 401, 403, 404, 409].includes(error.status)) {
+      return renderizar(res, next, 'personas/edicion', {
+        titulo: 'Actualización de propietario y paciente',
+        idPaciente: req.params.idPaciente,
+        datos: req.body,
+        resultado: null,
+        error: error.message
+      }, error.status);
+    }
+
+    return next(error);
+  }
+}
+
+// UI-08: buscar pacientes y propietarios para la transferencia.
+async function buscarDatosTitularidad(req, res, next) {
+  try {
+    const resultados = await personasServicio.buscarPropietariosYPacientes(
+      { busqueda: req.query.busqueda || '' },
+      req.session.usuario
+    );
+
+    return res.status(200).json(resultados);
+  } catch (error) {
+    if ([400, 401, 403].includes(error.status)) {
+      return res.status(error.status).json({
+        error: error.message
+      });
+    }
+
+    return next(error);
+  }
+}
+
 module.exports = {
   mostrarRegistro,
   registrar,
@@ -165,5 +219,8 @@ module.exports = {
   buscar,
   detectarDuplicados,
   mostrarCambioTitularidad,
-  cambiarTitularidad
+  cambiarTitularidad,
+  buscarDatosTitularidad,
+  mostrarEdicion,
+  actualizarDatos
 };
