@@ -9,7 +9,7 @@
   
   const fechaSel = (typeof fecha !== "undefined" && fecha) ? String(fecha).slice(0, 10) : '';
   const vetSel = (typeof idVeterinario !== "undefined" && idVeterinario) ? String(idVeterinario) : '';
-  const estadoSel = (typeof req !== "undefined" && req.query && req.query.estado) ? req.query.estado : '';
+  const estadoSel = (typeof estado !== "undefined" && estado) ? estado : '';
   const rol = ((typeof usuario !== "undefined" && usuario && usuario.rol) || '').toLowerCase();
   const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
   const [fa, fm, fd] = fechaSel.split('-');
@@ -19,14 +19,28 @@
   const tituloPagina = 'AGENDA MÉDICA';
   const rutaActiva = 'agenda';
 
-  // Helper para pintar colores (Badges) en los estados
+  // 1. COLORES PARA LAS PESTAÑAS (TABS) - Idénticos a la imagen
+  const estiloTab = (estado) => {
+    switch(estado) {
+      case 'Confirmada': return 'background: #166534; color: white; border: 1px solid #166534;';
+      case 'En espera': return 'background: white; color: #075985; border: 1px solid #7dd3fc;';
+      case 'En atención': return 'background: #0ea5e9; color: white; border: 1px solid #0ea5e9;';
+      case 'Cancelada': return 'background: #991b1b; color: white; border: 1px solid #991b1b;';
+      case 'No presentada': return 'background: white; color: #991b1b; border: 1px solid #f87171;';
+      case 'Solicitada': return 'background: white; color: #000; border: 1px solid #000;';
+      case 'Finalizada': return 'background: #f1f5f9; color: #000; border: 1px solid #cbd5e1;';
+      default: return 'background: #1e293b; color: white; border: 1px solid #1e293b;'; // "Todas"
+    }
+  };
+
+  // 2. COLORES PARA LOS BADGES DE LA TABLA - Idénticos a la imagen
   const colorEstado = (estado) => {
     switch(estado) {
-      case 'Confirmada': return 'background: #dcfce7; color: #166534; border: 1px solid #86efac;';
+      case 'Confirmada': return 'background: #166534; color: white; border: 1px solid #166534;';
       case 'En espera': return 'background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc;';
-      case 'En atención': return 'background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd;';
-      case 'Cancelada': case 'No presentada': return 'background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;';
-      case 'Solicitada': return 'background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;';
+      case 'En atención': return 'background: #0ea5e9; color: white; border: 1px solid #0ea5e9;';
+      case 'Cancelada': return 'background: #991b1b; color: white; border: 1px solid #991b1b;';
+      case 'No presentada': return 'background: white; color: #991b1b; border: 1px solid #f87171;';
       default: return 'background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;';
     }
   };
@@ -68,10 +82,11 @@
         </div>
       </form>
 
+      <!-- Tabs con sus colores respectivos -->
       <div style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
-        <a href="${generarUrlFiltro('')}" style="padding: 6px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; border: 1px solid #cbd5e1; ${estadoSel === '' ? 'background: #1e293b; color: white; border-color: #1e293b;' : 'background: white; color: #475569;'}">Todas</a>
+        <a href="${generarUrlFiltro('')}" style="padding: 6px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 500; ${estiloTab('')}">Todas</a>
         ${['Solicitada', 'Confirmada', 'En espera', 'En atención', 'Finalizada', 'Cancelada', 'No presentada'].map(est => 
-          '<a href="' + generarUrlFiltro(est) + '" style="padding: 6px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; border: 1px solid #cbd5e1; ' + (estadoSel === est ? 'background: #1e293b; color: white; border-color: #1e293b;' : 'background: white; color: #475569;') + '">' + est + '</a>'
+          '<a href="' + generarUrlFiltro(est) + '" style="padding: 6px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 500; ' + estiloTab(est) + '">' + est + '</a>'
         ).join('')}
       </div>
 
@@ -94,7 +109,7 @@
                 const estadosPosibles = siguientes(c.Estado) || [];
                 
                 const puedeLlegar = estadosPosibles.includes('En espera');
-                const puedeAtender = estadosPosibles.includes('En atención'); // NUEVO: Botón para pasar a atención
+                const puedeAtender = estadosPosibles.includes('En atención');
                 const puedeNoPresentarse = estadosPosibles.includes('No presentada');
                 const puedeCancelar = estadosPosibles.includes('Cancelada');
 
@@ -103,7 +118,10 @@
                 html += '<td style="padding: 12px 8px; font-weight: 600; color: #1e293b;">' + h(c.paciente ?? '') + '</td>';
                 html += '<td style="padding: 12px 8px; color: #475569;">' + h(c.servicio ?? '') + '</td>';
                 html += '<td style="padding: 12px 8px; color: #475569;">' + h(c.medico ?? '') + '</td>';
+                
+                // Badge del estado con el color correspondiente
                 html += '<td style="padding: 12px 8px;"><span style="padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; ' + colorEstado(c.Estado) + '">' + h(c.Estado) + '</span></td>';
+                
                 html += '<td style="padding: 12px 8px; display: flex; gap: 8px; flex-wrap: wrap;">';
 
                 if (puedeLlegar) {
@@ -111,17 +129,16 @@
                   html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
                   html += '<input type="hidden" name="volver" value="' + volverUrl + '">';
                   html += '<input type="hidden" name="nuevoEstado" value="En espera">';
-                  html += '<button type="submit" style="background: #1e293b; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">Marcar llegada</button>';
+                  html += '<button type="submit" style="background: #1e293b; color: white; border: 1px solid #1e293b; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">Marcar llegada</button>';
                   html += '</form>';
                 }
 
-                // NUEVO BLOQUE: Botón "Atender"
                 if (puedeAtender) {
                   html += '<form method="post" action="/citas/' + h(c.idCita) + '/estado" style="display:inline;">';
                   html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
                   html += '<input type="hidden" name="volver" value="' + volverUrl + '">';
                   html += '<input type="hidden" name="nuevoEstado" value="En atención">';
-                  html += '<button type="submit" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">Atender</button>';
+                  html += '<button type="submit" style="background: #0ea5e9; color: white; border: 1px solid #0ea5e9; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">Atender</button>';
                   html += '</form>';
                 }
 
@@ -130,7 +147,7 @@
                   html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
                   html += '<input type="hidden" name="volver" value="' + volverUrl + '">';
                   html += '<input type="hidden" name="nuevoEstado" value="No presentada">';
-                  html += '<button type="submit" style="background: white; color: #991b1b; border: 1px solid #f87171; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">No presentada</button>';
+                  html += '<button type="submit" style="background: white; color: #991b1b; border: 1px solid #991b1b; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">No presentada</button>';
                   html += '</form>';
                 }
 
@@ -140,11 +157,11 @@
                   html += '<input type="hidden" name="volver" value="' + volverUrl + '">';
                   html += '<input type="hidden" name="nuevoEstado" value="Cancelada">';
                   html += '<input type="hidden" name="motivo" value="Cancelada desde agenda">';
-                  html += '<button type="submit" style="background: white; color: #991b1b; border: 1px solid #f87171; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">Cancelar</button>';
+                  html += '<button type="submit" style="background: white; color: #991b1b; border: 1px solid #991b1b; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 500;">Cancelar</button>';
                   html += '</form>';
                 }
 
-                html += '<a href="/citas/' + h(c.idCita) + '" style="background: white; color: #334155; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: 500;">Modificar</a>';
+                html += '<a href="/citas/' + h(c.idCita) + '" style="background: white; color: #000; border: 1px solid #000; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: 500;">Modificar</a>';
                 html += '</td></tr>';
                 
                 return html;
