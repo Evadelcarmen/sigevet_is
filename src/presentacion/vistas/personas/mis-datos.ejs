@@ -1,0 +1,231 @@
+
+<%
+const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const d = datos || {};
+const token = typeof csrfToken !== 'undefined' ? csrfToken : '';
+
+const contenido = `
+<style>
+  .datos-contacto {
+    max-width: 100%;
+    padding: 25px 12px 15px;
+    color: #102b46;
+    font-family: Arial, sans-serif;
+  }
+
+  .datos-contacto h1 {
+    font-size: 25px;
+    font-weight: 700;
+    margin: 0 0 25px;
+    color: #102b46;
+  }
+
+  .datos-contacto-card {
+    background: #fff;
+    border: 1px solid #e0e4e5;
+    border-radius: 32px;
+    width: min(550px, 100%);
+    min-height: 365px;
+    padding: 28px 15px;
+    box-sizing: border-box;
+  }
+
+  .dato-grupo {
+    margin-bottom: 23px;
+  }
+
+  .dato-grupo label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #172b3e;
+  }
+
+  .dato-campo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .dato-campo input {
+    width: 330px;
+    max-width: calc(100% - 35px);
+    height: 37px;
+    border: 1.5px solid #222;
+    border-radius: 7px;
+    padding: 0 9px;
+    font-size: 13px;
+    color: #222;
+    box-sizing: border-box;
+    background: white;
+  }
+
+  .dato-campo input[readonly] {
+    background: #f2f3f4;
+    cursor: default;
+  }
+
+  .dato-editar {
+    border: none;
+    background: transparent;
+    color: #0b3158;
+    font-size: 27px;
+    cursor: pointer;
+    padding: 0 3px;
+    line-height: 1;
+  }
+
+  .dato-editar:hover {
+    color: #649eac;
+  }
+
+  .datos-contacto-acciones {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 75px 0 60px;
+  }
+
+  .datos-contacto-acciones button,
+  .datos-contacto-acciones a {
+    width: 224px;
+    min-height: 38px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .dato-guardar {
+    background: #102b46;
+    border: 2px solid #071b30;
+    color: white;
+  }
+
+  .dato-cancelar {
+    background: white;
+    border: 1.5px solid #b52d3b;
+    color: #102b46;
+  }
+
+  .dato-guardar:hover {
+    background: #1b466b;
+  }
+
+  .dato-cancelar:hover {
+    background: #f8eeee;
+  }
+
+  @media (max-width: 650px) {
+    .datos-contacto-card {
+      min-height: auto;
+    }
+
+    .datos-contacto-acciones {
+      margin: 35px 0;
+    }
+
+    .datos-contacto-acciones button,
+    .datos-contacto-acciones a {
+      width: 100%;
+    }
+  }
+</style>
+
+<section class="datos-contacto">
+  <h1>MIS DATOS DE CONTACTO</h1>
+
+  <form method="POST" action="/personas/mis-datos">
+    <input type="hidden" name="_csrf" value="${esc(token)}">
+    <input type="hidden" name="domicilio" value="${esc(d.domicilio)}">
+
+    <section class="datos-contacto-card">
+
+      <div class="dato-grupo">
+        <label for="nombrecompleto">Nombre</label>
+        <div class="dato-campo">
+          <input
+            id="nombrecompleto"
+            name="nombrecompleto"
+            type="text"
+            maxlength="150"
+            required
+            value="${esc(d.nombrecompleto)}">
+        </div>
+      </div>
+
+      <div class="dato-grupo">
+        <label for="telefono">Teléfono</label>
+        <div class="dato-campo">
+          <input
+            id="telefono"
+            name="telefono"
+            type="text"
+            maxlength="20"
+            required
+            readonly
+            value="${esc(d.telefono)}">
+
+          <button
+            type="button"
+            class="dato-editar"
+            data-editar="telefono"
+            aria-label="Editar teléfono">✎</button>
+        </div>
+      </div>
+
+      <div class="dato-grupo">
+        <label for="correo">Correo Electrónico</label>
+        <div class="dato-campo">
+          <input
+            id="correo"
+            name="correo"
+            type="email"
+            maxlength="100"
+            required
+            readonly
+            value="${esc(d.correo)}">
+
+          <button
+            type="button"
+            class="dato-editar"
+            data-editar="correo"
+            aria-label="Editar correo electrónico">✎</button>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="datos-contacto-acciones">
+      <button type="submit" class="dato-guardar">
+        Guardar Cambios
+      </button>
+
+      <a href="/panel" class="dato-cancelar">
+        Cancelar
+      </a>
+    </div>
+  </form>
+</section>
+`;
+
+const titulo = 'Mis datos de contacto - SIGEVET';
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo }) %>

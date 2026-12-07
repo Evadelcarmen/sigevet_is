@@ -36,7 +36,7 @@ router.use('/notificaciones', requerirSesion, require('./notificaciones'));
 
 // Modulo de personas: UI-05, UI-06, UI-07 y UI-08 (C).
 router.use('/personas', requerirSesion, require('./personas'));
-
+router.use('/citas', requerirSesion, require('./citas'));
 // Modulo clinico: E y consulta de expediente UI-15 (C).
 router.use(
   '/clinica',

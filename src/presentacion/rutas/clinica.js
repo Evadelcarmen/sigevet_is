@@ -45,17 +45,19 @@ router.get('/pacientes/:idPaciente/resumen', medico, c.resumen);
 // UI-19: historial clinico de E.
 router.get('/expedientes/:idPaciente', medico, c.historial);
 
-// UI-15: consulta del expediente de C.
+
+// UI-15: consulta del expediente clínico.
 router.get(
   '/expedientes/:idPropietario/:idPaciente',
+  medico,
   [
     param('idPropietario')
       .isInt({ min: 1 })
-      .withMessage('El identificador del propietario no es valido.'),
+      .withMessage('El identificador del propietario no es válido.'),
 
     param('idPaciente')
       .isInt({ min: 1 })
-      .withMessage('El identificador del paciente no es valido.')
+      .withMessage('El identificador del paciente no es válido.')
   ],
   (req, res, next) => {
     const errores = validationResult(req);
@@ -63,7 +65,7 @@ router.get(
     if (!errores.isEmpty()) {
       return res.status(400).json({
         ok: false,
-        mensaje: 'Los identificadores proporcionados no son validos.',
+        mensaje: 'Los identificadores proporcionados no son válidos.',
         errores: errores.array().map(error => error.msg)
       });
     }

@@ -6,7 +6,7 @@ const { ejecutar } = require('../../datos/unidadDeTrabajo');
 
 const personas = require('../../datos/repositorios/personasRepositorio');
 const titularidad = require('../../datos/repositorios/titularidadRepositorio');
-
+const usuarios = require('../../datos/repositorios/usuarioRepositorio');
 const credencialesServicio = require('../seguridad/credencialesServicio');
 const bitacora = require('../seguridad/bitacoraServicio');
 
@@ -392,9 +392,251 @@ async function cambiarTitularidad(datos, actor) {
   });
 }
 
+
+// ======================================================
+// UI-07: CONSULTAR DATOS PARA EDICIÓN
+// ======================================================
+
+async function obtenerDatosEdicion(idPaciente, actor) {
+  if (!actor || !actor.idUsuario) {
+    throw crearError('Debe iniciar sesión para realizar esta operación.', 401);
+  }
+
+  if (![ROLES.RECEPCIONISTA, ROLES.ADMINISTRADOR].includes(actor.rol)) {
+    throw crearError('No tiene autorización para editar estos datos.', 403);
+  }
+
+  if (!validarIdentificador(idPaciente)) {
+    throw crearError('El identificador del paciente no es válido.', 400);
+  }
+
+  const paciente = await personas.buscarPacienteParaEdicion(
+    Number(idPaciente)
+  );
+
+  if (!paciente) {
+    throw crearError('No se encontró el paciente solicitado.', 404);
+  }
+
+  const usuario = await usuarios.buscarPorId(paciente.idUsuario);
+
+  if (!usuario) {
+    throw crearError('No se encontró la cuenta del propietario.', 404);
+  }
+
+  const fecha = paciente.fechaNacimiento
+    ? String(paciente.fechaNacimiento).slice(0, 10)
+    : '';
+
+  return {
+    idPaciente: paciente.idPaciente,
+    datos: {
+      nombrecompleto: usuario.nombrecompleto,
+      correo: usuario.correo,
+      telefono: paciente.telefono,
+      domicilio: paciente.domicilio,
+      nombre: paciente.nombrePaciente,
+      especie: paciente.especie,
+      raza: paciente.raza || '',
+      sexo: paciente.sexo || '',
+      fechaNacimiento: fecha
+        ? `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}/${fecha.slice(0, 4)}`
+        : '',
+      peso: paciente.peso ?? ''
+    }
+  };
+}
+
+// ======================================================
+// UI-07: ACTUALIZAR DATOS DE PROPIETARIO Y PACIENTE
+// ======================================================
+
+async function actualizarDatosPersonas(idPaciente, datos, actor) {
+  if (!actor || !actor.idUsuario) {
+    throw crearError('Debe iniciar sesión para realizar esta operación.', 401);
+  }
+
+  if (![ROLES.RECEPCIONISTA, ROLES.ADMINISTRADOR].includes(actor.rol)) {
+    throw crearError('No tiene autorización para editar estos datos.', 403);
+  }
+
+  if (!validarIdentificador(idPaciente)) {
+    throw crearError('El identificador del paciente no es válido.', 400);
+  }
+
+  const id = Number(idPaciente);
+
+  const nombrecompleto = String(datos.nombrecompleto || '').trim();
+  const correo = String(datos.correo || '').trim().toLowerCase();
+  const telefono = String(datos.telefono || '').trim();
+  const domicilio = String(datos.domicilio || '').trim();
+
+  const nombre = String(datos.nombre || '').trim();
+  const especie = String(datos.especie || '').trim();
+  const raza = String(datos.raza || '').trim() || null;
+  const sexo = String(datos.sexo || '').trim() || null;
+
+  let fechaNacimiento = String(datos.fechaNacimiento || '').trim() || null;
+
+if (fechaNacimiento) {
+  const coincidencia = fechaNacimiento.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
+  if (!coincidencia) {
+    throw crearError('La fecha debe tener el formato DD/MM/AAAA.');
+  }
+
+  const dia = Number(coincidencia[1]);
+  const mes = Number(coincidencia[2]);
+  const anio = Number(coincidencia[3]);
+
+  const fechaComprobacion = new Date(Date.UTC(anio, mes - 1, dia));
+
+  if (
+    fechaComprobacion.getUTCFullYear() !== anio ||
+    fechaComprobacion.getUTCMonth() !== mes - 1 ||
+    fechaComprobacion.getUTCDate() !== dia
+  ) {
+    throw crearError('La fecha de nacimiento no es válida.');
+  }
+
+  fechaNacimiento =
+    `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}
+  const peso = String(datos.peso ?? '').trim() || null;
+
+  if (!nombrecompleto || nombrecompleto.length > 150) {
+    throw crearError('El nombre del propietario es obligatorio y no debe superar los 150 caracteres.');
+  }
+
+  if (
+    !correo ||
+    correo.length > 100 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)
+  ) {
+    throw crearError('Proporcione un correo electrónico válido.');
+  }
+
+  if (!telefono || telefono.length > 20) {
+    throw crearError('El teléfono es obligatorio y no debe superar los 20 caracteres.');
+  }
+
+  if (!domicilio || domicilio.length > 200) {
+    throw crearError('El domicilio es obligatorio y no debe superar los 200 caracteres.');
+  }
+
+  if (!nombre || nombre.length > 50) {
+    throw crearError('El nombre del paciente es obligatorio y no debe superar los 50 caracteres.');
+  }
+
+  if (!especie || especie.length > 50) {
+    throw crearError('La especie es obligatoria y no debe superar los 50 caracteres.');
+  }
+
+  if (raza && raza.length > 50) {
+    throw crearError('La raza no debe superar los 50 caracteres.');
+  }
+
+  if (sexo && !['Macho', 'Hembra'].includes(sexo)) {
+    throw crearError('El sexo seleccionado no es válido.');
+  }
+
+  if (
+    peso !== null &&
+    (
+      !/^\d{1,3}(\.\d{1,2})?$/.test(peso) ||
+      Number(peso) <= 0 ||
+      Number(peso) > 999.99
+    )
+  ) {
+    throw crearError('El peso debe ser mayor que cero y no superar 999.99 kg.');
+  }
+
+  try {
+    return await ejecutar(async (cx) => {
+      const paciente = await personas.buscarPacienteParaEdicion(id, cx);
+
+      if (!paciente) {
+        throw crearError('No se encontró el paciente solicitado.', 404);
+      }
+
+      const usuario = await usuarios.buscarPorId(paciente.idUsuario, cx);
+
+      if (!usuario) {
+        throw crearError('No se encontró la cuenta del propietario.', 404);
+      }
+
+      const correoExistente = await usuarios.buscarPorCorreo(correo, cx);
+
+      if (
+        correoExistente &&
+        Number(correoExistente.idUsuario) !== Number(paciente.idUsuario)
+      ) {
+        throw crearError(
+          'El correo electrónico ya está registrado en otra cuenta.',
+          409
+        );
+      }
+
+      await usuarios.actualizarDatosBasicos(
+        paciente.idUsuario,
+        { nombrecompleto, correo },
+        cx
+      );
+
+      await personas.actualizarPropietario(
+        {
+          idPropietario: paciente.idPropietario,
+          telefono,
+          domicilio
+        },
+        cx
+      );
+
+      await personas.actualizarPaciente(
+        {
+          idPaciente: id,
+          nombre,
+          especie,
+          raza,
+          sexo,
+          fechaNacimiento,
+          peso
+        },
+        cx
+      );
+
+      await bitacora.registrar({
+        idUsuario: actor.idUsuario,
+        tipoEvento: bitacora.EVENTO.ACTUALIZACION_PERSONAS,
+        entidadAfectada: 'Propietario y Paciente',
+        descripcion:
+          `Actualización de datos del propietario ${paciente.idPropietario} ` +
+          `y del paciente ${id}.`
+      }, cx);
+
+      return {
+        idPaciente: id,
+        mensaje: 'Los datos del propietario y del paciente se actualizaron correctamente.'
+      };
+    });
+
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      throw crearError(
+        'El correo electrónico ya está registrado en otra cuenta.',
+        409
+      );
+    }
+
+    throw error;
+  }
+}
+
 module.exports = {
   registrarPropietarioYPaciente,
   buscarPropietariosYPacientes,
   detectarPropietariosDuplicados,
-  cambiarTitularidad
+  cambiarTitularidad,
+  obtenerDatosEdicion,
+  actualizarDatosPersonas
 };

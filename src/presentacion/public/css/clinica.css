@@ -85,3 +85,321 @@ dt { font-size: .8rem; color: #55606b; }
 .check-servicio.form-check { padding-left: 0; }
 .check-servicio .form-check-input { margin: 0; float: none; width: 2.6em; height: 1.4em; flex: none; }
 .check-servicio .form-check-input:checked { background-color: var(--verde); border-color: var(--verde); }
+
+
+/* MIS CITAS DEL PROPIETARIO */
+
+.mis-citas {
+  width: 100%;
+}
+
+.filtros-mis-citas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.grid-mis-citas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cita-propietario {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cita-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cita-encabezado h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cita-propietario p {
+  margin: 0;
+  color: var(--sv-text);
+  font-size: 14px;
+}
+
+.acciones-cita {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.acciones-cita form {
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .grid-mis-citas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .grid-mis-citas {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================
+   FORMULARIO DE SOLICITUD DE CITAS
+========================================= */
+
+.formulario-cita {
+  max-width: 950px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.formulario-cita h1 {
+  margin: 0 0 28px;
+  color: var(--color-texto, #243247);
+  font-size: 1.6rem;
+}
+
+.formulario-cita .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 24px;
+}
+
+.formulario-cita .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.formulario-cita .form-group label {
+  font-weight: 600;
+  color: var(--color-texto, #243247);
+}
+
+.formulario-cita input,
+.formulario-cita select,
+.formulario-cita textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263548;
+  font: inherit;
+}
+
+.formulario-cita textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.formulario-cita input:focus,
+.formulario-cita select:focus,
+.formulario-cita textarea:focus {
+  outline: none;
+  border-color: #2878c7;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.13);
+}
+
+/* Horarios disponibles */
+
+.horarios-disponibles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.hora-disponible {
+  min-width: 88px;
+  padding: 11px 17px;
+  border: 1px solid #cbd7e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263f5b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.hora-disponible:hover {
+  border-color: #2878c7;
+  background: #edf5fd;
+}
+
+.hora-disponible.seleccionada {
+  border-color: #1769aa;
+  background: #1769aa;
+  color: #fff;
+}
+
+.hora-disponible:focus-visible {
+  outline: 3px solid rgba(40, 120, 199, 0.3);
+  outline-offset: 2px;
+}
+
+.formulario-cita [data-mensaje-horarios] {
+  margin: 10px 0;
+  color: #64748b;
+}
+
+.formulario-cita [data-duracion-cita] {
+  margin: 8px 0 18px;
+  color: #1769aa;
+  font-weight: 600;
+}
+
+/* Botones de acción */
+
+.formulario-cita .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.formulario-cita .form-actions .btn-primary,
+.formulario-cita .form-actions .btn-secondary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.formulario-cita .form-actions .btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.formulario-cita .form-actions .btn-secondary:hover {
+  background: #f1f5f9;
+}
+
+/* Mensajes */
+
+.formulario-cita .alert {
+  margin-bottom: 22px;
+  padding: 13px 16px;
+  border-radius: 8px;
+}
+
+.formulario-cita .alert-error {
+  border: 1px solid #f1b8b8;
+  background: #fff0f0;
+  color: #a52828;
+}
+
+.formulario-cita .alert-success {
+  border: 1px solid #a9d9b8;
+  background: #effaf2;
+  color: #23743b;
+}
+
+/* Adaptación para móviles */
+
+@media (max-width: 650px) {
+  .formulario-cita {
+    padding: 18px;
+  }
+
+  .formulario-cita .form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .formulario-cita .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .formulario-cita .form-actions .btn-primary,
+  .formulario-cita .form-actions .btn-secondary {
+    width: 100%;
+  }
+}
+
+/* Distribución del formulario de solicitud de citas */
+.cita-distribucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cita-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cita-horarios {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  min-height: 260px;
+}
+
+.cita-horarios h2 {
+  font-size: 1.1rem;
+  margin: 0 0 18px;
+}
+
+.cita-horarios .horarios-disponibles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: flex-start;
+}
+
+.cita-horarios .duracion-horario {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cita-horarios .nota-horarios {
+  margin-top: 16px;
+}
+
+.formulario-cita .form-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .cita-distribucion {
+    grid-template-columns: 1fr;
+  }
+
+  .cita-horarios {
+    min-height: auto;
+  }
+}
