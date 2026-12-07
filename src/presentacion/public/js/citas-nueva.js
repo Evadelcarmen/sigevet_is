@@ -1,60 +1,66 @@
-﻿(function () {
-var servicio = document.getElementById('idServicio');
-var vet = document.getElementById('idVeterinario');
-var fecha = document.getElementById('fecha');
-var hora = document.getElementById('hora');
+﻿document.addEventListener("DOMContentLoaded", () => {
+  const selectVet = document.getElementById("idVeterinario");
+  const selectServ = document.getElementById("idServicio");
+  const inputFecha = document.getElementById("fecha");
+  const contenedorHoras = document.getElementById("contenedor-horas");
+  const inputHora = document.getElementById("horaSeleccionada");
 
-function cargarHorarios() {
-if (!servicio || !vet || !fecha || !hora) return;
-if (!servicio.value || !vet.value || !fecha.value) return;
-hora.innerHTML = '<option value="">Consultando...</option>';
-var url = '/citas/disponibilidad?idServicio=' + encodeURIComponent(servicio.value)
-  + '&idVeterinario=' + encodeURIComponent(vet.value)
-  + '&fecha=' + encodeURIComponent(fecha.value);
-fetch(url, { credentials: 'same-origin' })
-  .then(function (r) { return r.json(); })
-  .then(function (j) {
-    var huecos = (j && j.huecos) || [];
-    if (!huecos.length) {
-      hora.innerHTML = '<option value="">Sin horarios disponibles</option>';
-      return;
-    }
-    hora.innerHTML = '<option value="">Seleccione una hora</option>' + huecos.map(function (x) {
-      return '<option value="' + x + '">' + x + '</option>';
-    }).join('');
-  })
-  .catch(function () {
-    hora.innerHTML = '<option value="">No se pudieron cargar los horarios</option>';
-  });
-}
+  // Si no estamos en la página de citas, no hacer nada
+  if (!contenedorHoras || !inputHora) return;
 
-[servicio, vet, fecha].forEach(function (el) {
-if (el) el.addEventListener('change', cargarHorarios);
-});
+  async function cargarHorarios() {
+    const vet = selectVet.value;
+    const serv = selectServ.value;
+    const fecha = inputFecha.value;
 
-var buscador = document.getElementById('busquedaPaciente');
-if (buscador) {
-var select = document.getElementById('idPaciente');
-var temporizador = null;
-buscador.addEventListener('input', function () {
-  clearTimeout(temporizador);
-  temporizador = setTimeout(function () {
-    var q = buscador.value.trim();
-    if (q.length < 2) return;
-    fetch('/citas/pacientes?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        var ps = (j && j.pacientes) || [];
-        if (!ps.length) {
-          select.innerHTML = '<option value="">Sin resultados</option>';
+    if (!vet || !serv || !fecha) return;
+
+    contenedorHoras.innerHTML = '<span style="grid-column: 1 / -1; font-size: 13px; color: #64748b;">Buscando horarios...</span>';
+    inputHora.value = '';
+
+    try {
+      const res = await fetch('/citas/disponibilidad?idVeterinario=' + vet + '&idServicio=' + serv + '&fecha=' + fecha);
+      
+      if (!res.ok) {
+          console.error("Error en la petición:", res.status);
+          contenedorHoras.innerHTML = '<span style="grid-column: 1 / -1; color: #dc2626; font-size: 13px;">Error del servidor al buscar horarios.</span>';
           return;
-        }
-        select.innerHTML = ps.map(function (p) {
-          var t = p.nombre + ' (' + p.propietario + ')';
-          return '<option value="' + p.idPaciente + '">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
-        }).join('');
-      });
-  }, 300);
+      }
+
+      const data = await res.json();
+
+      if (data.ok && data.huecos && data.huecos.length > 0) {
+        contenedorHoras.innerHTML = data.huecos.map(h => 
+          '<button type="button" class="btn-hora" data-hora="' + h + '" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 20px; background: white; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s;">' + h + '</button>'
+        ).join('');
+
+        document.querySelectorAll('.btn-hora').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.btn-hora').forEach(b => {
+              b.style.background = 'white';
+              b.style.color = '#334155';
+              b.style.border = '1px solid #cbd5e1';
+            });
+            const btnActivo = e.currentTarget;
+            btnActivo.style.background = '#166534';
+            btnActivo.style.color = 'white';
+            btnActivo.style.border = '1px solid #166534';
+            inputHora.value = btnActivo.dataset.hora;
+          });
+        });
+      } else {
+        contenedorHoras.innerHTML = '<span style="grid-column: 1 / -1; color: #dc2626; font-size: 13px; font-weight: 500;">No hay horarios disponibles para esta selección.</span>';
+      }
+    } catch (error) {
+      console.error("Error de red:", error);
+      contenedorHoras.innerHTML = '<span style="grid-column: 1 / -1; color: #dc2626; font-size: 13px;">Error al cargar horarios. Revise la consola.</span>';
+    }
+  }
+
+  selectVet.addEventListener("change", cargarHorarios);
+  selectServ.addEventListener("change", cargarHorarios);
+  inputFecha.addEventListener("change", cargarHorarios);
+  
+  // Ejecuta la carga inicial si los campos ya tienen datos
+  cargarHorarios();
 });
-}
-})();
