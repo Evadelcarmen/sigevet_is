@@ -30,7 +30,7 @@ function manejar(vista) {
 // ------------------------------------------------------------------ Pantallas (GET)
 async function cuentas(req, res, next, extra = {}, estado = 200) {
   try {
-    renderizar(res, next, 'administracion/cuentas', { cuentas: await servicio.cuentas(), ...extra }, estado);
+    renderizar(res, next, 'administracion/cuentas', { cuentas: await servicio.cuentas(), roles: ROLES_DE_PERSONAL, ...extra }, estado);
   } catch (e) { next(e); }
 }
 
@@ -96,6 +96,14 @@ async function estadoCuenta(req, res, next) {
   } catch (e) { return manejar(cuentas)(req, res, next, e); }
 }
 
+async function editarCuenta(req, res, next) {
+  try {
+    const { desactivada } = await servicio.editarCuenta(req.params.id, req.body, actor(req));
+    return volverA(req, res, '/administracion/cuentas', 'Cuenta del personal actualizada',
+      desactivada ? 'La cuenta ha sido desactivada; el usuario ya no podrá iniciar sesión' : null);
+  } catch (e) { return manejar(cuentas)(req, res, next, e); }
+}
+
 async function guardarTurno(req, res, next) {
   try {
     await servicio.guardarTurno(req.body, actor(req));
@@ -137,7 +145,7 @@ async function guardarVacuna(req, res, next) {
 }
 
 module.exports = {
-  cuentas, cuentaNueva, crearCuenta, estadoCuenta,
+  cuentas, cuentaNueva, crearCuenta, estadoCuenta, editarCuenta,
   turnos, guardarTurno, ausencias, ausencia, registrarAusencia,
   servicios, guardarServicio, estadoServicio,
   vacunas, guardarVacuna,
