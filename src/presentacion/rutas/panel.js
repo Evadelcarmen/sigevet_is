@@ -1,4 +1,3 @@
-
 'use strict';
 
 const express = require('express');
@@ -6,6 +5,29 @@ const { ROLES, PANEL_POR_ROL } = require('../../config/roles');
 const { renderizar } = require('../middleware/vistas');
 
 const router = express.Router();
+
+// Obtener las cifras del panel de la Dirección.
+async function cifrasDirector() {
+  const vacio = { correccionesPendientes: 0, citasSemana: 0, consultasMes: 0, inasistenciasMes: 0 };
+  try {
+    const { pool } = require('../../datos/conexion');
+    const [[enm], [sem], [cons], [inas]] = await Promise.all([
+      pool.query("SELECT COUNT(*) AS total FROM Enmienda_Clinica WHERE Estado = 'Pendiente'"),
+      pool.query("SELECT COUNT(*) AS total FROM Cita WHERE YEARWEEK(Fecha, 1) = YEARWEEK(CURDATE(), 1)"),
+      pool.query("SELECT COUNT(*) AS total FROM Consulta WHERE YEAR(FechaHora) = YEAR(CURDATE()) AND MONTH(FechaHora) = MONTH(CURDATE())"),
+      pool.query("SELECT COUNT(*) AS total FROM Cita WHERE Estado IN ('No asistió', 'Inasistencia') AND YEAR(Fecha) = YEAR(CURDATE()) AND MONTH(Fecha) = MONTH(CURDATE())"),
+    ]);
+
+    return {
+      correccionesPendientes: Number(enm[0]?.total || 0),
+      citasSemana: Number(sem[0]?.total || 0),
+      consultasMes: Number(cons[0]?.total || 0),
+      inasistenciasMes: Number(inas[0]?.total || 0),
+    };
+  } catch (_) {
+    return vacio;
+  }
+}
 
 // Obtener las cifras del panel del médico.
 async function cifrasMedico(usuario) {
@@ -116,6 +138,10 @@ router.get('/', async (req, res, next) => {
   };
 
   try {
+    if (usuario.rol === ROLES.DIRECTOR) {
+      datos.cifras = await cifrasDirector();
+    }
+
     if (usuario.rol === ROLES.MEDICO) {
       datos.cifras = await cifrasMedico(usuario);
     }

@@ -1,1 +1,169 @@
-<% const h = v => String(v ?? "").replace(/[&<>\"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c])); const contenido = `<section class="page-heading"><div><span class="eyebrow">DIRECCIÓN</span><h1>Reportes</h1><p>Resumen operativo de la clínica.</p></div></section><section class="panel-card"><form method="get" action="/reportes" class="form-grid"><label>Desde<input type="date" name="inicio" value="${desde||''}" required></label><label>Hasta<input type="date" name="fin" value="${hasta||''}" required></label><div class="form-actions"><button class="btn btn-primary">Consultar</button></div></form></section><section class="panel-card"><h2>Resumen</h2><p>Los indicadores se muestran según el rango seleccionado.</p><pre class="report-data">${JSON.stringify({citasPorEstado:typeof citasPorEstado==='undefined'?[]:citasPorEstado,consultasAtendidas:typeof consultasAtendidas==='undefined'?[]:consultasAtendidas,serviciosRealizados:typeof serviciosRealizados==='undefined'?[]:serviciosRealizados,cargaPorVeterinario:typeof cargaPorVeterinario==='undefined'?[]:cargaPorVeterinario},null,2)}</pre></section>`; const titulo='Reportes'; %><%- include('../parciales/pagina',{contenido,titulo,error}) %>
+<%
+  const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const estados = (typeof citasPorEstado !== 'undefined' && Array.isArray(citasPorEstado)) ? citasPorEstado : [];
+  const canceladasObj = estados.find((e) => String(e.Estado || '').toLowerCase().includes('cancelad'));
+  const inasistenciasObj = estados.find((e) => {
+    const est = String(e.Estado || '').toLowerCase();
+    return est.includes('inasist') || est.includes('no asist');
+  });
+
+  const totalConsultas = (typeof consultasAtendidas !== 'undefined') ? Number(consultasAtendidas || 0) : 0;
+  const totalCanceladas = canceladasObj ? Number(canceladasObj.total || 0) : 0;
+  const totalInasistencias = inasistenciasObj ? Number(inasistenciasObj.total || 0) : 0;
+
+  const servicios = (typeof serviciosRealizados !== 'undefined' && Array.isArray(serviciosRealizados)) ? serviciosRealizados : [];
+  const servicioTop = servicios.length > 0
+    ? (servicios[0].servicio || servicios[0].Nombre || 'Sin datos')
+    : 'Sin datos';
+  const maxServicio = servicios.reduce((max, s) => Math.max(max, Number(s.total || s.cantidad || 0)), 1);
+
+  const cargaVet = (typeof cargaPorVeterinario !== 'undefined' && Array.isArray(cargaPorVeterinario)) ? cargaPorVeterinario : [];
+
+  const valorInicio = (typeof desde !== 'undefined' && desde) ? desde : '';
+  const valorFin = (typeof hasta !== 'undefined' && hasta) ? hasta : '';
+  const mensajeError = (typeof error !== 'undefined' && error) ? error : null;
+
+  const alertaError = mensajeError
+    ? `<div class="alert alert-danger" style="background-color: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px;">${h(mensajeError)}</div>`
+    : '';
+
+  const bloquesServicios = servicios.length === 0
+    ? '<p style="color: var(--sv-muted, #6c757d); font-size: 0.9rem; margin: 0;">No hay servicios registrados en el rango seleccionado.</p>'
+    : servicios.map((srv, idx) => {
+        const nombreSrv = srv.servicio || srv.Nombre || 'Servicio';
+        const cantSrv = Number(srv.total || srv.cantidad || 0);
+        const porcentaje = Math.round((cantSrv / maxServicio) * 100);
+        const colorBarra = idx === 0 ? '#162B44' : (idx === 1 ? '#6B9EB0' : '#D9D9D9');
+        return `
+          <div style="display: grid; grid-template-columns: 150px 1fr 42px; align-items: center; gap: 12px; margin-bottom: 14px;">
+            <span style="font-size: 0.88rem; color: #1e293b;">${h(nombreSrv)}</span>
+            <div style="width: 100%; height: 22px; background: transparent;">
+              <div style="width: ${porcentaje}%; height: 100%; background-color: ${colorBarra}; border-radius: 4px;"></div>
+            </div>
+            <strong style="font-size: 0.88rem; text-align: right; color: #1e293b;">${cantSrv}</strong>
+          </div>
+        `;
+      }).join('');
+
+  const filasVeterinarios = cargaVet.length === 0
+    ? '<tr><td colspan="2" style="text-align: center; color: var(--sv-muted, #6c757d); padding: 16px;">Sin consultas registradas en este periodo.</td></tr>'
+    : cargaVet.map((vet) => {
+        const totalVet = vet.atendidas !== undefined ? vet.atendidas : vet.programadas;
+        return `
+          <tr>
+            <td>${h(vet.veterinario)}</td>
+            <td style="text-align: right; font-weight: 600;">${h(totalVet)}</td>
+          </tr>
+        `;
+      }).join('');
+
+  const fueGenerado = typeof generado !== 'undefined' && Boolean(generado);
+
+  const bannerExito = (!mensajeError && fueGenerado)
+    ? '<div style="background-color: #1F5129; color: #ffffff; padding: 14px 20px; border-radius: 10px; font-weight: 600; text-align: center; margin-top: 20px;">Reporte generado exitosamente</div>'
+    : '';
+
+  const contenido = `
+    ${alertaError}
+
+    <div class="card-panel" style="margin-bottom: 18px;">
+      <form method="get" action="/reportes" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+          <div class="form-group" style="margin-bottom: 0; min-width: 165px;">
+            <label class="form-label" for="filtro-inicio">Desde</label>
+            <input class="form-control" id="filtro-inicio" type="date" name="inicio" value="${h(valorInicio)}">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0; min-width: 165px;">
+            <label class="form-label" for="filtro-fin">Hasta</label>
+            <input class="form-control" id="filtro-fin" type="date" name="fin" value="${h(valorFin)}">
+          </div>
+        </div>
+
+        <div>
+          <button type="submit" class="btn-primary" style="background-color: #162B44; border-color: #162B44; padding: 10px 22px; border-radius: 8px;">
+            Generar reporte
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+      <span style="background-color: #162B44; color: #ffffff; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;">
+        Consultas atendidas
+      </span>
+      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
+        Servicios más solicitados
+      </span>
+      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
+        Citas canceladas
+      </span>
+      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
+        Inasistencias
+      </span>
+      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
+        Carga por veterinario
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 22px;">
+      <div style="background-color: #162B44; color: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
+        <div style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 8px;">Consultas atendidas</div>
+        <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalConsultas}</div>
+      </div>
+
+      <div style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Citas canceladas</div>
+        <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalCanceladas}</div>
+      </div>
+
+      <div style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Inasistencias</div>
+        <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalInasistencias}</div>
+      </div>
+
+      <div style="background-color: #6B9EB0; color: #0f172a; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+        <div style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 8px;">Servicio más solicitado</div>
+        <div style="font-size: 1.25rem; font-weight: 700; line-height: 1.2; margin-top: 6px;">${h(servicioTop)}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+      <div class="card-panel" style="margin-bottom: 0; border-radius: 14px;">
+        <h2 style="font-size: 1rem; font-weight: 700; color: #162B44; margin-top: 0; margin-bottom: 18px;">
+          Servicios más solicitados
+        </h2>
+        ${bloquesServicios}
+      </div>
+
+      <div class="card-panel" style="margin-bottom: 0; border-radius: 14px;">
+        <h2 style="font-size: 1rem; font-weight: 700; color: #162B44; margin-top: 0; margin-bottom: 18px;">
+          Carga por veterinario
+        </h2>
+        <div class="table-responsive">
+          <table class="sv-table">
+            <thead>
+              <tr>
+                <th>VETERINARIO</th>
+                <th style="text-align: right;">CONSULTAS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filasVeterinarios}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    ${bannerExito}
+  `;
+
+  const titulo = 'REPORTES ADMINISTRATIVOS';
+  const tituloPagina = 'REPORTES ADMINISTRATIVOS';
+  const rutaActiva = 'reportes';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>
