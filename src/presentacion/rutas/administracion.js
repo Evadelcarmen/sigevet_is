@@ -62,6 +62,14 @@ router.post('/cuentas/:id/estado', soloAdmin, [
   validar(c.cuentas),
 ], c.estadoCuenta);
 
+router.post('/cuentas/:id/editar', soloAdmin, [
+  param('id').isInt({ min: 1 }),
+  body('nombrecompleto').trim().notEmpty().withMessage(OBLIGATORIOS).isLength({ max: 150 }),
+  body('nombreRol').isIn(Object.values(ROLES)).withMessage(OBLIGATORIOS),
+  body('Estado').isIn(['0', '1']),
+  validar(c.cuentas),
+], c.editarCuenta);
+
 // ---- Turnos (UI-30) y ausencias (UI-31)
 router.get('/turnos', soloAdmin, c.turnos);
 router.post('/turnos', soloAdmin, [

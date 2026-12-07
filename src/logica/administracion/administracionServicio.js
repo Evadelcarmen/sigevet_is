@@ -73,6 +73,32 @@ async function cambiarEstadoCuenta(idUsuario, activa, actor) {
   });
 }
 
+/** Edita nombre, rol y estado de una cuenta del personal. Devuelve { desactivada }. */
+async function editarCuenta(idUsuario, { nombrecompleto, nombreRol, Estado }, actor) {
+  const id = entero(idUsuario);
+  const nombre = texto(nombrecompleto);
+  const activa = Estado === '1';
+  if (!(id > 0)) throw falla('Cuenta no válida.');
+  if (!nombre) throw falla('Indique el nombre completo.');
+  if (!Object.values(ROLES).includes(nombreRol) || nombreRol === ROLES.PROPIETARIO) throw falla('Seleccione un rol válido.');
+  return ejecutar(async (cx) => {
+    const antes = (await repo.listarCuentas(cx)).find((c) => c.idUsuario === id);
+    if (!antes) throw falla('La cuenta no existe.', 404);
+    if (antes.rol === ROLES.PROPIETARIO) throw falla('Las cuentas de propietarios no se editan aquí.');
+    if (id === actor.idUsuario && (!activa || nombreRol !== antes.rol)) {
+      throw falla('No puede desactivar su propia cuenta ni cambiar su propio rol.');
+    }
+    // El médico veterinario tiene además un registro con cédula y turnos: su rol no se cambia desde aquí.
+    if (nombreRol !== antes.rol && [nombreRol, antes.rol].includes(ROLES.MEDICO)) {
+      throw falla('No se puede cambiar desde o hacia el rol Médico veterinario en esta pantalla.');
+    }
+    await repo.actualizarCuenta({ idUsuario: id, nombrecompleto: nombre, nombreRol, Estado: activa }, cx);
+    await auditar(actor, 'CUENTA_ACTUALIZADA', 'Usuario',
+      `Actualizó la cuenta idUsuario=${id} (rol ${nombreRol}, ${activa ? 'activa' : 'inactiva'})`, cx);
+    return { desactivada: !!antes.Estado && !activa };
+  });
+}
+
 // ---------------------------------------------------------------- Turnos y ausencias (UI-29)
 /** Devuelve [turnos, veterinarios] para la vista. */
 async function turnos() { return Promise.all([repo.listarTurnos(), repo.listarVeterinarios()]); }
@@ -232,7 +258,7 @@ async function guardarVacuna(d, actor) {
 }
 
 module.exports = {
-  cuentas, crearCuenta, cambiarEstadoCuenta,
+  cuentas, crearCuenta, cambiarEstadoCuenta, editarCuenta,
   turnos, guardarTurno, ausencia, registrarAusencia, citasAfectadas,
   servicios, guardarServicio, estadoServicio,
   vacunas, guardarVacuna,
