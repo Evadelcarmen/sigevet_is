@@ -49,11 +49,11 @@ const contenido = `
   <h1>Datos de la cita</h1>
 
   ${errorActual ? `
-    <div class="alert alert-error" role="alert">${esc(errorActual)}</div>
+    <div class="alert-banner error" role="alert">${esc(errorActual)}</div>
   ` : ''}
 
   ${avisoActual ? `
-    <div class="alert alert-success" role="status">${esc(avisoActual)}</div>
+    <div class="alert-banner success" role="status">${esc(avisoActual)}</div>
   ` : ''}
 
   ${

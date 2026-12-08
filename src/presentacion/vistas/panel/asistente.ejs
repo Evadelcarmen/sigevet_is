@@ -1,1 +1,49 @@
-<% const contenido = `<section class="welcome"><span class="eyebrow">PANEL DE CONTROL</span><h1>Hola, ${usuario.nombre}</h1><p>Consulta de agenda y apoyo a la atención.</p></section><section class="panel-card"><h2>Accesos disponibles</h2><p class="muted">Las funciones de este perfil se habilitarán conforme se integren los módulos correspondientes.</p></section>`; const titulo='Panel - Asistente veterinario'; %><%- include('../parciales/pagina',{contenido,titulo}) %>
+<%
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const listaCitas = (typeof citas !== 'undefined' && Array.isArray(citas)) ? citas : [];
+  const listaServicios = (typeof servicios !== 'undefined' && Array.isArray(servicios)) ? servicios : [];
+  const fechaSel = (typeof fecha !== 'undefined' && fecha) ? String(fecha).slice(0, 10) : '';
+  const servicioSel = (typeof idServicio !== 'undefined' && idServicio) ? String(idServicio) : '';
+
+  const clasePill = (e) => ({
+    'Confirmada': 'pill-confirmada', 'En espera': 'pill-espera', 'En atención': 'pill-atencion',
+    'Cancelada': 'pill-cancelada', 'No presentada': 'pill-cancelada', 'Solicitada': 'pill-solicitada'
+  }[e] || 'pill-otro');
+
+  const contenido = `
+    <form method="get" action="/panel" class="agenda-filtros" data-autoenviar>
+      <input class="form-control" type="date" name="fecha" value="${h(fechaSel)}" aria-label="Fecha de la agenda">
+      <select class="form-control" name="idServicio" aria-label="Filtrar por servicio">
+        <option value="">Todos los servicios</option>
+        ${listaServicios.map(s => `<option value="${h(s.idServicio)}" ${String(s.idServicio) === servicioSel ? 'selected' : ''}>${h(s.Nombre)}</option>`).join('')}
+      </select>
+      <noscript><button type="submit" class="btn-primary">Filtrar</button></noscript>
+    </form>
+
+    <div class="card-panel agenda-asistente">
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr><th>Hora</th><th>Paciente</th><th>Veterinario</th><th>Servicio</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            ${listaCitas.map(c => `
+              <tr>
+                <td>${h(String(c.Hora || '').slice(0, 5))}</td>
+                <td>${h(c.paciente)}</td>
+                <td>${h(c.medico)}</td>
+                <td>${h(c.servicio)}</td>
+                <td><span class="pill-estado ${clasePill(c.Estado)}">${h(c.Estado)}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${listaCitas.length === 0 ? '<div class="aviso-vacio" role="status">No hay citas o procedimientos programados para la fecha seleccionada</div>' : ''}
+    </div>
+    <script src="/js/agenda-asistente.js" defer></script>
+  `;
+  const titulo = 'AGENDA DIARIA';
+  const tituloPagina = 'AGENDA DIARIA';
+  const subtituloPagina = 'Citas y procedimientos del día';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, subtituloPagina, rutaActiva: 'panel' }) %>

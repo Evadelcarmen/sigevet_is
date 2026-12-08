@@ -150,6 +150,26 @@ router.get('/', async (req, res, next) => {
       datos.cifras = await cifrasRecepcion(usuario);
     }
 
+    if (usuario.rol === ROLES.ASISTENTE) {
+      const citasRepo = require('../../datos/repositorios/citasRepositorio');
+      const adminRepo = require('../../datos/repositorios/administracionRepositorio');
+      const fechaPedida = String(req.query.fecha || '');
+      const fecha = /^\d{4}-\d{2}-\d{2}$/.test(fechaPedida)
+        ? fechaPedida
+        : new Date(Date.now() - DESFASE_MX_MS).toISOString().slice(0, 10);
+      const idServicio = /^\d+$/.test(String(req.query.idServicio || '')) ? Number(req.query.idServicio) : '';
+
+      const [delDia, servicios] = await Promise.all([
+        citasRepo.listar({ fecha }),
+        adminRepo.listarServicios(),
+      ]);
+
+      datos.fecha = fecha;
+      datos.idServicio = idServicio;
+      datos.servicios = servicios.filter((sv) => sv.Activo !== 0 && sv.Activo !== false);
+      datos.citas = delDia.filter((c) => !idServicio || c.idServicio === idServicio);
+    }
+
     if (usuario.rol === ROLES.PROPIETARIO) {
       const {
         obtenerMisCitas,

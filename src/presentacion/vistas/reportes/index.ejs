@@ -27,7 +27,7 @@
   const mensajeError = (typeof error !== 'undefined' && error) ? error : null;
 
   const alertaError = mensajeError
-    ? `<div class="alert alert-danger" style="background-color: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px;">${h(mensajeError)}</div>`
+    ? `<div class="alert-banner error" role="alert"><span>${h(mensajeError)}</span><span class="alert-bell">&#128276;</span></div>`
     : '';
 
   const bloquesServicios = servicios.length === 0
@@ -63,14 +63,14 @@
   const fueGenerado = typeof generado !== 'undefined' && Boolean(generado);
 
   const bannerExito = (!mensajeError && fueGenerado)
-    ? '<div style="background-color: #1F5129; color: #ffffff; padding: 14px 20px; border-radius: 10px; font-weight: 600; text-align: center; margin-top: 20px;">Reporte generado exitosamente</div>'
+    ? '<div class="alert-banner success" role="status"><span>Reporte generado exitosamente</span><span class="alert-bell">&#128276;</span></div>'
     : '';
 
   const contenido = `
     ${alertaError}
 
     <div class="card-panel" style="margin-bottom: 18px;">
-      <form method="get" action="/reportes" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
+      <form method="get" action="/reportes" data-form-reporte style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
         <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
           <div class="form-group" style="margin-bottom: 0; min-width: 165px;">
             <label class="form-label" for="filtro-inicio">Desde</label>
@@ -91,55 +91,45 @@
       </form>
     </div>
 
-    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-      <span style="background-color: #162B44; color: #ffffff; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;">
-        Consultas atendidas
-      </span>
-      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
-        Servicios más solicitados
-      </span>
-      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
-        Citas canceladas
-      </span>
-      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
-        Inasistencias
-      </span>
-      <span style="background-color: #ffffff; color: #162B44; border: 1px solid #cbd5e1; padding: 7px 16px; border-radius: 999px; font-size: 0.85rem;">
-        Carga por veterinario
-      </span>
+    <div class="filtros-reporte" role="group" aria-label="Información del reporte">
+      <button type="button" class="filtro-reporte" data-vista="consultas">Consultas atendidas</button>
+      <button type="button" class="filtro-reporte" data-vista="servicios">Servicios más solicitados</button>
+      <button type="button" class="filtro-reporte" data-vista="canceladas">Citas canceladas</button>
+      <button type="button" class="filtro-reporte" data-vista="inasistencias">Inasistencias</button>
+      <button type="button" class="filtro-reporte" data-vista="carga">Carga por veterinario</button>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 22px;">
-      <div style="background-color: #162B44; color: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
+      <div data-vistas="consultas" style="background-color: #162B44; color: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
         <div style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 8px;">Consultas atendidas</div>
         <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalConsultas}</div>
       </div>
 
-      <div style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+      <div data-vistas="canceladas" style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
         <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Citas canceladas</div>
         <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalCanceladas}</div>
       </div>
 
-      <div style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+      <div data-vistas="inasistencias" style="background-color: #ffffff; color: #1e293b; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
         <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">Inasistencias</div>
         <div style="font-size: 2rem; font-weight: 700; line-height: 1.1;">${totalInasistencias}</div>
       </div>
 
-      <div style="background-color: #6B9EB0; color: #0f172a; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+      <div data-vistas="servicios" style="background-color: #6B9EB0; color: #0f172a; padding: 20px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
         <div style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 8px;">Servicio más solicitado</div>
         <div style="font-size: 1.25rem; font-weight: 700; line-height: 1.2; margin-top: 6px;">${h(servicioTop)}</div>
       </div>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-      <div class="card-panel" style="margin-bottom: 0; border-radius: 14px;">
+      <div class="card-panel" data-vistas="servicios" style="margin-bottom: 0; border-radius: 14px;">
         <h2 style="font-size: 1rem; font-weight: 700; color: #162B44; margin-top: 0; margin-bottom: 18px;">
           Servicios más solicitados
         </h2>
         ${bloquesServicios}
       </div>
 
-      <div class="card-panel" style="margin-bottom: 0; border-radius: 14px;">
+      <div class="card-panel" data-vistas="consultas carga" style="margin-bottom: 0; border-radius: 14px;">
         <h2 style="font-size: 1rem; font-weight: 700; color: #162B44; margin-top: 0; margin-bottom: 18px;">
           Carga por veterinario
         </h2>
@@ -160,6 +150,7 @@
     </div>
 
     ${bannerExito}
+    <script src="/js/reportes.js" defer></script>
   `;
 
   const titulo = 'REPORTES ADMINISTRATIVOS';
