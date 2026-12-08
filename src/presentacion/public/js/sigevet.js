@@ -232,20 +232,6 @@ document.querySelectorAll('[data-autoenviar]').forEach(function (sel) {
 });
 
 
-// Confirmación antes de cancelar una cita.
-document.addEventListener('submit', function (ev) {
-  var formulario = ev.target.closest('form[data-confirmar]');
-
-  if (!formulario) return;
-
-  var mensaje = formulario.getAttribute('data-confirmar');
-
-  if (!window.confirm(mensaje)) {
-    ev.preventDefault();
-  }
-});
-
-
 'use strict';
 
 // Consulta y selección de horarios disponibles para solicitar citas.
