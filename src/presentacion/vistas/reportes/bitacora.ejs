@@ -4,6 +4,7 @@
   }[c]));
 
   const listaEventos = Array.isArray(eventos) ? eventos : [];
+  const listaUsuarios = (typeof usuarios !== "undefined" && Array.isArray(usuarios)) ? usuarios : [];
   const listaTipos = Array.isArray(tipos) ? tipos : [];
   const f = (typeof filtros !== "undefined" && filtros) ? filtros : {};
 
@@ -11,8 +12,11 @@
     <div class="card-panel">
       <form method="get" action="/bitacora" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
         <div class="form-group" style="margin-bottom: 0; min-width: 170px; flex: 1;">
-          <label class="form-label" for="filtro-usuario">Usuario (ID)</label>
-          <input class="form-control" id="filtro-usuario" type="number" name="usuario" value="${h(f.usuario || '')}" placeholder="Todos">
+          <label class="form-label" for="filtro-usuario">Usuario</label>
+          <select class="form-control" id="filtro-usuario" name="usuario">
+            <option value="">Todos</option>
+            ${listaUsuarios.map(u => `<option value="${h(u.idUsuario)}" ${String(f.usuario) === String(u.idUsuario) ? 'selected' : ''}>${h(u.nombrecompleto)}</option>`).join('')}
+          </select>
         </div>
 
         <div class="form-group" style="margin-bottom: 0; min-width: 155px;">

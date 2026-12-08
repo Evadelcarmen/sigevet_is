@@ -46,4 +46,13 @@ async function ultimoEventoDe(idUsuario, tipos, cx = pool) {
   return filas[0] ? filas[0].TipoEvento : null;
 }
 
-module.exports = { insertar, listar, tiposDeEvento, ultimoEventoDe };
+async function usuariosConEventos() {
+  const [filas] = await pool.query(
+    `SELECT DISTINCT u.idUsuario, u.nombrecompleto
+       FROM Bitacora_de_Auditoria b
+       INNER JOIN Usuario u ON u.idUsuario = b.idUsuario
+      ORDER BY u.nombrecompleto`);
+  return filas;
+}
+
+module.exports = { insertar, listar, tiposDeEvento, ultimoEventoDe, usuariosConEventos };

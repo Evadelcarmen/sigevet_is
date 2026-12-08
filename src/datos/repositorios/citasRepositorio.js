@@ -207,16 +207,23 @@ async function listarPacientesDePropietario(idPropietario, cx = pool) {
 async function buscarPacientesParaCita(texto, cx = pool) {
   const q = String(texto || '').trim();
   if (q.length < 2) return [];
+  // Cada palabra escrita debe aparecer en mascota, propietario, correo o telefono (tolera orden y nombres incompletos).
+  const palabras = q.split(/\s+/).slice(0, 6);
+  const params = {};
+  const condiciones = palabras.map((w, i) => {
+    params[`w${i}`] = `%${w}%`;
+    return `(p.Nombre LIKE :w${i} OR u.nombrecompleto LIKE :w${i} OR u.correo LIKE :w${i} OR pr.telefono LIKE :w${i})`;
+  });
   const [filas] = await cx.query(
     `SELECT p.idPaciente, p.Nombre AS nombre, p.Especie AS especie, p.Raza AS raza,
             pr.idPropietario, u.nombrecompleto AS propietario
        FROM Paciente p
        INNER JOIN Propietario pr ON pr.idPropietario = p.idPropietario
        INNER JOIN Usuario u ON u.idUsuario = pr.idUsuario
-      WHERE p.Nombre LIKE :q OR u.nombrecompleto LIKE :q OR u.correo LIKE :q OR pr.telefono LIKE :q
+      WHERE ${condiciones.join(' AND ')}
       ORDER BY u.nombrecompleto, p.Nombre
       LIMIT 20`,
-    { q: `%${q}%` });
+    params);
   return filas;
 }
 module.exports = {

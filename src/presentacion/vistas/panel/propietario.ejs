@@ -481,7 +481,7 @@ const contenido = `
           <div class="owner-next-actions">
             ${puedeGestionar(proxima.estado) ? `
               <a class="owner-btn owner-btn-white" href="/citas/${encodeURIComponent(proxima.idCita)}/modificar">Reprogramar</a>
-              <form method="POST" action="/citas/${encodeURIComponent(proxima.idCita)}/cancelar" onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?')">
+              <form method="POST" action="/citas/${encodeURIComponent(proxima.idCita)}/cancelar" data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">
                 <input type="hidden" name="_csrf" value="${esc(token)}">
                 <button class="owner-btn owner-btn-red" type="submit">Cancelar</button>
               </form>

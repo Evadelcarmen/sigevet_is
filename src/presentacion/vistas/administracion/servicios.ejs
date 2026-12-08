@@ -36,7 +36,7 @@
               <option value="">Seleccione...</option>
               ${listaCategorias.map(cat => {
                 const idCat = cat.idCategoria || cat.id || '';
-                const nombreCat = cat.nombre || cat.Nombre || cat.nombreCategoria || '';
+                const nombreCat = cat.NombreCategoria || cat.nombre || cat.Nombre || cat.nombreCategoria || '';
                 return `<option value="${h(idCat)}">${h(nombreCat)}</option>`;
               }).join('')}
             </select>
@@ -93,7 +93,7 @@
               : listaServicios.map(s => {
                   const idSrv = s.idServicio || s.id || '';
                   const nombreSrv = s.Nombre || s.nombre || '';
-                  const catSrv = s.nombreCategoria || s.categoria || s.Categoria || '';
+                  const catSrv = s.NombreCategoria || s.nombreCategoria || s.categoria || s.Categoria || '';
                   const durSrv = s.DuracionEstimada ?? s.duracionEstimada ?? '';
                   const descSrv = s.Descripcion || s.descripcion || '';
                   const activo = s.Activo !== false && s.Activo !== 0 && String(s.Estado || '').toLowerCase() !== 'inactivo';

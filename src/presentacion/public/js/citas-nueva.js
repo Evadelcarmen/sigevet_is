@@ -1,4 +1,69 @@
-﻿document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
+  // ---- Autocompletado de mascota / propietario (recepción) ----
+  const entrada = document.getElementById("busquedaPaciente");
+  const selPaciente = document.getElementById("idPaciente");
+  if (entrada && selPaciente && selPaciente.tagName === "SELECT") {
+    const lista = document.createElement("ul");
+    lista.className = "sugerencias-lista d-none";
+    lista.setAttribute("role", "listbox");
+    entrada.parentNode.insertBefore(lista, selPaciente);
+    let temporizador = null;
+    let pedido = 0;
+
+    const ocultar = () => lista.classList.add("d-none");
+    const elegir = (p) => {
+      selPaciente.innerHTML = "";
+      const op = document.createElement("option");
+      op.value = p.idPaciente;
+      op.textContent = p.nombre + (p.especie ? " · " + p.especie : "") + " — " + p.propietario;
+      selPaciente.appendChild(op);
+      selPaciente.value = String(p.idPaciente);
+      entrada.value = p.propietario;
+      ocultar();
+    };
+
+    async function buscar() {
+      const q = entrada.value.trim();
+      if (q.length < 2) { ocultar(); return; }
+      const mio = ++pedido;
+      try {
+        const res = await fetch("/citas/pacientes?q=" + encodeURIComponent(q), { headers: { Accept: "application/json" } });
+        if (!res.ok || mio !== pedido) return;
+        const data = await res.json();
+        lista.innerHTML = "";
+        if (!data.ok || !data.pacientes.length) {
+          const vacio = document.createElement("li");
+          vacio.className = "sugerencia-vacia";
+          vacio.textContent = "Sin coincidencias. Revise el nombre o busque por correo o teléfono.";
+          lista.appendChild(vacio);
+        } else {
+          data.pacientes.forEach((p) => {
+            const li = document.createElement("li");
+            li.setAttribute("role", "option");
+            const t = document.createElement("strong");
+            t.textContent = p.propietario;
+            const sub = document.createElement("span");
+            sub.textContent = p.nombre + (p.especie ? " · " + p.especie : "") + (p.raza ? " · " + p.raza : "");
+            li.appendChild(t);
+            li.appendChild(sub);
+            li.addEventListener("mousedown", (e) => { e.preventDefault(); elegir(p); });
+            lista.appendChild(li);
+          });
+        }
+        lista.classList.remove("d-none");
+      } catch (e) { /* sin red: se deja escribir */ }
+    }
+
+    entrada.addEventListener("input", () => {
+      selPaciente.innerHTML = '<option value="">Busque y seleccione una mascota</option>';
+      clearTimeout(temporizador);
+      temporizador = setTimeout(buscar, 250);
+    });
+    entrada.addEventListener("focus", () => { if (entrada.value.trim().length >= 2 && lista.children.length) lista.classList.remove("d-none"); });
+    entrada.addEventListener("blur", () => setTimeout(ocultar, 150));
+    entrada.addEventListener("keydown", (e) => { if (e.key === "Escape") ocultar(); });
+  }
+
   const selectVet = document.getElementById("idVeterinario");
   const selectServ = document.getElementById("idServicio");
   const inputFecha = document.getElementById("fecha");

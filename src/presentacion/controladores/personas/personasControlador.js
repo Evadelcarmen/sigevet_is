@@ -81,7 +81,8 @@ async function buscar(req, res, next) {
     return renderizar(res, next, 'personas/busqueda', {
       titulo: 'Búsqueda de propietario y paciente',
       filtros: req.query,
-      resultados
+      resultados,
+      aviso: typeof req.query.aviso === 'string' ? req.query.aviso.slice(0, 200) : null
     });
   } catch (error) {
     return next(error);
@@ -163,20 +164,14 @@ async function actualizarDatos(req, res, next) {
       req.session.usuario
     );
 
-    const actualizados = await personasServicio.obtenerDatosEdicion(
-      req.params.idPaciente,
-      req.session.usuario
+    // Despues de guardar se vuelve a la busqueda, que muestra los datos ya actualizados.
+    const nombre = String((req.body && req.body.nombrecompleto) || '').trim().slice(0, 100);
+    const mensaje = (resultado && resultado.mensaje)
+      || 'Datos actualizados correctamente; el cambio quedó registrado en la bitácora.';
+
+    return res.redirect(
+      `/personas/busqueda/resultados?busqueda=${encodeURIComponent(nombre)}&aviso=${encodeURIComponent(mensaje)}`
     );
-
-    res.set('Cache-Control', 'no-store');
-
-    return renderizar(res, next, 'personas/edicion', {
-      titulo: 'Actualización de propietario y paciente',
-      idPaciente: actualizados.idPaciente,
-      datos: actualizados.datos,
-      resultado,
-      error: null
-    });
   } catch (error) {
     if ([400, 401, 403, 404, 409].includes(error.status)) {
       return renderizar(res, next, 'personas/edicion', {

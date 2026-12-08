@@ -8,6 +8,7 @@ const h = (valor) => String(valor ?? '')
   .replace(/'/g, '&#39;');
 
 const d = datos || {};
+const fechaISO = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '')); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(v || ''); };
 
 const mensajeError = error
   ? `<div class="alert-banner error" role="alert">
@@ -144,8 +145,6 @@ const contenido = `
 </style>
 
 <div class="ui07-page">
-  <h1 class="ui07-title">ACTUALIZACIÓN DE DATOS</h1>
-
   <form
     method="POST"
     action="/personas/editar/${encodeURIComponent(String(idPaciente || ''))}"
@@ -281,12 +280,10 @@ const contenido = `
             <label class="form-label" for="fechaNacimiento">Fecha de nacimiento</label>
             <input
               class="form-control"
-              type="text"
+              type="date"
               id="fechaNacimiento"
-              name="fechaNacimiento"
-              placeholder="DD/MM/AAAA"
-              pattern="\\d{2}/\\d{2}/\\d{4}"
-              value="${h(d.fechaNacimiento)}"
+              name="fechaNacimiento" max="${new Date().toISOString().slice(0,10)}"
+              value="${h(fechaISO(d.fechaNacimiento))}"
             >
           </div>
 
@@ -314,7 +311,7 @@ const contenido = `
 </div>
 `;
 
-const titulo = 'Actualización de datos';
+const titulo = 'ACTUALIZACIÓN DE DATOS';
 %>
 
 <%- include('../parciales/pagina', { contenido, titulo }) %>

@@ -152,7 +152,7 @@
                 }
 
                 if (puedeCancelar) {
-                  html += '<form method="post" action="/citas/' + h(c.idCita) + '/estado" style="display:inline;" onsubmit="return confirm(\'¿Seguro que desea cancelar esta cita?\');">';
+                  html += '<form method="post" action="/citas/' + h(c.idCita) + '/estado" style="display:inline;" data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">';
                   html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
                   html += '<input type="hidden" name="volver" value="' + volverUrl + '">';
                   html += '<input type="hidden" name="nuevoEstado" value="Cancelada">';

@@ -389,3 +389,38 @@ document.addEventListener('submit', function (ev) {
     consultarHorarios();
   }
 })();
+
+
+/* Confirmación con ventana propia (la política de seguridad bloquea confirm() en línea).
+   Uso: <form data-confirmar="¿Seguro?" data-confirmar-si="Sí, continuar"> */
+document.addEventListener('submit', function (ev) {
+  var f = ev.target;
+  if (!f || !f.hasAttribute || !f.hasAttribute('data-confirmar')) return;
+  if (f.dataset.confirmado === '1') return;
+  ev.preventDefault();
+
+  var fondo = document.createElement('div');
+  fondo.className = 'modal-confirmar-fondo';
+  fondo.innerHTML =
+    '<div class="modal-confirmar" role="alertdialog" aria-modal="true">' +
+    '<p class="modal-confirmar-texto"></p>' +
+    '<div class="modal-confirmar-botones">' +
+    '<button type="button" class="btn-confirmar-si"></button>' +
+    '<button type="button" class="btn-confirmar-no">No, volver</button>' +
+    '</div></div>';
+  fondo.querySelector('.modal-confirmar-texto').textContent = f.getAttribute('data-confirmar');
+  fondo.querySelector('.btn-confirmar-si').textContent = f.getAttribute('data-confirmar-si') || 'Sí, continuar';
+  document.body.appendChild(fondo);
+
+  function cerrar() { fondo.remove(); document.removeEventListener('keydown', alTeclear); }
+  function alTeclear(e) { if (e.key === 'Escape') cerrar(); }
+  document.addEventListener('keydown', alTeclear);
+  fondo.querySelector('.btn-confirmar-no').addEventListener('click', cerrar);
+  fondo.addEventListener('click', function (e) { if (e.target === fondo) cerrar(); });
+  fondo.querySelector('.btn-confirmar-si').addEventListener('click', function () {
+    f.dataset.confirmado = '1';
+    cerrar();
+    if (f.requestSubmit) f.requestSubmit(); else f.submit();
+  });
+  fondo.querySelector('.btn-confirmar-no').focus();
+});

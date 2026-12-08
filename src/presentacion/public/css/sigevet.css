@@ -591,3 +591,99 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.45); }
 @media (min-width: 769px) {
   .app-layout.menu-oculto .sidebar { display: none; }
 }
+
+/* ================= REGISTRO DE PROPIETARIO Y PACIENTE (prototipo) ================= */
+.registro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 32px;
+  align-items: stretch;
+}
+
+.registro-grid .card-panel {
+  margin-bottom: 0;
+  border-radius: 32px;
+  padding: 26px 28px 30px;
+  background: var(--sv-white);
+}
+
+.registro-grid .section-heading {
+  font-size: 16px;
+  color: var(--sv-navy);
+  margin-bottom: 18px;
+}
+
+.registro-grid .form-group .form-label,
+.registro-grid .form-label {
+  text-transform: none !important;
+  letter-spacing: 0;
+  font-weight: normal;
+  font-size: 13px;
+  color: var(--sv-navy);
+  margin-bottom: 4px;
+}
+
+.registro-grid .form-control {
+  border: 1px solid var(--sv-text, #111);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.registro-grid textarea.form-control {
+  resize: vertical;
+  min-height: 56px;
+  font-family: inherit;
+}
+
+.rejilla-paciente {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+  align-items: start;
+}
+
+.rejilla-paciente .form-group { margin-bottom: 0; }
+
+.acciones-centradas {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  margin-top: 28px;
+}
+
+.acciones-centradas .btn-primary,
+.acciones-centradas .btn-secondary {
+  min-width: 210px;
+  text-align: center;
+  text-decoration: none;
+  padding: 14px 24px;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.acciones-centradas .btn-secondary {
+  background: var(--sv-white);
+  color: var(--sv-navy);
+  border: 1px solid var(--sv-red);
+}
+
+@media (max-width: 900px) {
+  .registro-grid { grid-template-columns: 1fr; }
+  .rejilla-paciente { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acciones-centradas { flex-direction: column; gap: 14px; }
+}
+
+/* Barra lateral fija: "Cerrar sesión" siempre visible aunque la página sea larga */
+@media (min-width: 769px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
+    overflow-y: auto;
+  }
+}

@@ -60,11 +60,16 @@ async function tipos() {
   return repo.tiposDeEvento();
 }
 
+async function usuarios() {
+  return repo.usuariosConEventos();
+}
+
 module.exports = {
   EVENTO,
   registrar,
   registrarSinFallar,
   ultimoEventoDe,
   consultar,
-  tipos
+  tipos,
+  usuarios
 };

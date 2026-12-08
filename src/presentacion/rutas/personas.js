@@ -87,6 +87,10 @@ router.post(
     body('fechaNacimiento')
       .optional({ checkFalsy: true })
       .trim()
+      .customSanitizer((v) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : v;
+      })
       .matches(/^\d{2}\/\d{2}\/\d{4}$/)
       .withMessage('La fecha debe tener el formato DD/MM/AAAA.'),
 

@@ -118,7 +118,7 @@ const contenido = `
 
                   <form method="POST"
                         action="/citas/${encodeURIComponent(c.idCita)}/cancelar"
-                        onsubmit="return confirm('¿Estás seguro de que deseas cancelar esta cita?')">
+                        data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">
                     <input type="hidden" name="_csrf" value="${esc(token)}">
                     <button type="submit" class="owner-action danger">
                       Cancelar cita
