@@ -5,7 +5,7 @@
   <% const _rol = _usuario.rol || ''; %>
   <div class="topbar-title">
     <button type="button" class="menu-toggle" data-menu-toggle aria-label="Mostrar u ocultar el menú" aria-expanded="false">&#9776;</button>
-    <span><%= _titulo %></span>
+    <span><%= _titulo %><% if (typeof subtituloPagina !== 'undefined' && subtituloPagina) { %><small class="topbar-subtitle"><%= subtituloPagina %></small><% } %></span>
   </div>
   <div class="user-badge">
     <div class="user-badge-info">

@@ -11,8 +11,14 @@ async function mostrarMisCitas(req, res, next) {
 
     res.set('Cache-Control', 'no-store');
 
+    const AVISOS = {
+      reprogramada: 'Cita reprogramada y notificación enviada al propietario',
+      cancelada: 'Cita cancelada y horario liberado'
+    };
+
     return renderizar(res, next, 'citas/mis-citas', {
       titulo: 'Mis citas',
+      aviso: AVISOS[req.query.ok] || null,
       citas,
       usuario: req.session.usuario
     });
@@ -104,8 +110,8 @@ async function mostrarModificacion(req, res, next) {
 
     res.set('Cache-Control', 'no-store');
 
-    return renderizar(res, next, 'citas/solicitar', {
-      titulo: 'Reprogramar cita',
+    return renderizar(res, next, 'citas/modificar', {
+      titulo: 'MODIFICACION Y CANCELACION DE CITA',
       ...datos,
       usuario: req.session.usuario,
       cita: datos.cita,
@@ -132,13 +138,28 @@ async function modificar(req, res, next) {
       req.body
     );
 
-    return res.redirect('/citas/mis-citas');
+    return res.redirect('/citas/mis-citas?ok=reprogramada');
   } catch (error) {
     if ([400, 403, 404, 409].includes(error.status)) {
-      return renderizar(res, next, 'parciales/error', {
-        titulo: 'No fue posible modificar la cita',
-        mensaje: error.message
-      }, error.status);
+      // Se vuelve a mostrar la misma pantalla con el aviso en rojo.
+      try {
+        const datos = await citasServicio.obtenerDatosModificacion(
+          req.session.usuario,
+          req.params.idCita
+        );
+
+        return renderizar(res, next, 'citas/modificar', {
+          titulo: 'MODIFICACION Y CANCELACION DE CITA',
+          ...datos,
+          usuario: req.session.usuario,
+          error: error.message
+        }, error.status);
+      } catch (_) {
+        return renderizar(res, next, 'parciales/error', {
+          titulo: 'No fue posible modificar la cita',
+          mensaje: error.message
+        }, error.status);
+      }
     }
 
     return next(error);
@@ -153,7 +174,7 @@ async function cancelar(req, res, next) {
       req.params.idCita
     );
 
-    return res.redirect('/citas/mis-citas');
+    return res.redirect('/citas/mis-citas?ok=cancelada');
   } catch (error) {
     if ([400, 403, 404, 409].includes(error.status)) {
       return renderizar(res, next, 'parciales/error', {

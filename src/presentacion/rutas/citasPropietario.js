@@ -81,7 +81,6 @@ router.post(
   '/:idCita/modificar',
   soloPropietario,
   validacionesCita,
-  validarCampos('citas/solicitar'),
   citasControlador.modificar
 );
 

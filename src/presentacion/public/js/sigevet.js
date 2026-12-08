@@ -247,6 +247,7 @@ document.querySelectorAll('[data-autoenviar]').forEach(function (sel) {
   var contenedor = formulario.querySelector('[data-horas-disponibles]');
   var mensaje = formulario.querySelector('[data-mensaje-horarios]');
   var duracion = formulario.querySelector('[data-duracion-cita]');
+  var selectHora = formulario.querySelector('[data-hora-select]');
 
   if (!fecha || !servicio || !veterinario || !hora || !contenedor) {
     return;
@@ -263,6 +264,10 @@ document.querySelectorAll('[data-autoenviar]').forEach(function (sel) {
   function limpiarHorarios() {
     contenedor.replaceChildren();
     hora.value = '';
+
+    if (selectHora) {
+      selectHora.innerHTML = '<option value="">Selecciona una hora</option>';
+    }
 
     if (duracion) {
       duracion.textContent = '';
@@ -333,6 +338,26 @@ document.querySelectorAll('[data-autoenviar]').forEach(function (sel) {
 
       if (horarios.length === 0) {
         mostrarMensaje('No hay horarios disponibles para los datos seleccionados.');
+        return;
+      }
+
+      if (selectHora) {
+        horarios.forEach(function (horario) {
+          var op = document.createElement('option');
+          op.value = horario.hora;
+          op.textContent = horario.hora;
+          selectHora.appendChild(op);
+        });
+        selectHora.onchange = function () {
+          var elegido = horarios.find(function (h) { return h.hora === selectHora.value; });
+          hora.value = selectHora.value;
+          if (duracion) {
+            duracion.textContent = elegido
+              ? 'El bloque se calcula según la duración del servicio: ' + elegido.hora + ' - ' + elegido.horaFin + '.'
+              : '';
+          }
+        };
+        mostrarMensaje('Selecciona una hora disponible.');
         return;
       }
 

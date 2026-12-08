@@ -742,3 +742,6 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.45); }
   .cita-acciones-grid { grid-template-columns: 1fr; }
   .cita-actual-datos { grid-template-columns: 110px 1fr; }
 }
+
+.topbar-subtitle { display: block; font-size: 14px; font-weight: normal; color: var(--sv-muted); text-transform: none; margin-top: 2px; }
+.nota-horarios { font-size: 12px; color: var(--sv-muted); margin: 8px 0; }

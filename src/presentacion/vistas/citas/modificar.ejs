@@ -1,0 +1,110 @@
+<%
+const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const arr = (v) => (Array.isArray(v) ? v : []);
+const listaMascotas = arr(typeof mascotas !== 'undefined' ? mascotas : null);
+const listaServicios = arr(typeof servicios !== 'undefined' ? servicios : null);
+const listaTurnos = arr(typeof turnos !== 'undefined' ? turnos : null);
+const c = (typeof cita !== 'undefined' && cita) ? cita : {};
+const token = typeof csrfToken !== 'undefined' ? csrfToken : '';
+const nombreUsuario = (typeof usuario !== 'undefined' && usuario && (usuario.nombre || usuario.nombrecompleto)) || '';
+
+const veterinarios = [...new Map(listaTurnos.map(t => [String(t.idVeterinario), t])).values()];
+const mascota = listaMascotas.find(m => String(m.idPaciente) === String(c.idPaciente)) || {};
+const servicio = listaServicios.find(s => String(s.idServicio) === String(c.idServicio)) || {};
+const vet = veterinarios.find(v => String(v.idVeterinario) === String(c.idVeterinario)) || {};
+
+const iso = (f) => {
+  if (f instanceof Date) {
+    return [f.getFullYear(), String(f.getMonth() + 1).padStart(2, '0'), String(f.getDate()).padStart(2, '0')].join('-');
+  }
+  return String(f || '').slice(0, 10);
+};
+const fechaIso = iso(c.fecha);
+const [fa, fm, fd] = fechaIso.split('-');
+const fechaLarga = fa ? `${fd}/${fm}/${fa}` : '';
+const hora = String(c.hora || '').slice(0, 5);
+
+const hoy = iso(new Date());
+const clasePill = ({ Confirmada: 'badge-success', Solicitada: 'badge-info' })[c.estado] || 'badge-muted';
+const subtituloPagina = `Cita de ${mascota.nombre || 'la mascota'} · ${fechaLarga} · ${hora}`;
+const tituloPagina = 'MODIFICACION Y CANCELACION DE CITA';
+
+const contenido = `
+<div class="card-panel">
+  <div class="cita-actual-cab">
+    <h2 class="section-heading">Cita actual</h2>
+    <span class="badge ${clasePill}">${esc(c.estado)}</span>
+  </div>
+  <dl class="cita-actual-datos">
+    <dt>Paciente</dt>
+    <dd>${esc(mascota.nombre)}${mascota.especie ? ' · ' + esc(mascota.especie) : ''}${nombreUsuario ? ' · Propietario/a ' + esc(nombreUsuario) : ''}</dd>
+    <dt>Servicio</dt>
+    <dd>${esc(servicio.nombre)}${servicio.duracion ? ' · ' + esc(servicio.duracion) + ' min' : ''}</dd>
+    <dt>Veterinario</dt>
+    <dd>${esc(vet.nombreVeterinario || 'Por asignar')}</dd>
+  </dl>
+</div>
+
+<div class="cita-acciones-grid">
+  <div class="card-panel">
+    <h3 class="section-heading">Reprogramar</h3>
+    <form method="POST" action="/citas/${encodeURIComponent(c.idCita)}/modificar"
+          data-formulario-cita data-horarios-url="/citas/horarios-disponibles">
+      <input type="hidden" name="_csrf" value="${esc(token)}">
+      <input type="hidden" name="idPaciente" value="${esc(c.idPaciente)}">
+      <input type="hidden" name="idServicio" value="${esc(c.idServicio)}">
+      <input type="hidden" name="motivo" value="${esc(c.motivo || 'Reprogramación de cita')}">
+      <input type="hidden" name="hora" value="">
+
+      <div class="cita-reprogramar-campos">
+        <div class="form-group">
+          <label class="form-label" for="fecha">Nueva fecha</label>
+          <input class="form-control" id="fecha" name="fecha" type="date" min="${esc(hoy)}" value="${esc(fechaIso)}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="horaSel">Nueva hora</label>
+          <select class="form-control" id="horaSel" data-hora-select>
+            <option value="">Selecciona una hora</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="idVeterinario">Veterinario</label>
+          <select class="form-control" id="idVeterinario" name="idVeterinario">
+            <option value="">Cualquiera</option>
+            ${veterinarios.map(v => `
+              <option value="${esc(v.idVeterinario)}" ${String(v.idVeterinario) === String(c.idVeterinario) ? 'selected' : ''}>${esc(v.nombreVeterinario)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <p class="nota-horarios" data-mensaje-horarios role="status"></p>
+      <p class="nota-horarios" data-duracion-cita></p>
+      <div data-horas-disponibles hidden></div>
+
+      <button type="submit" class="btn-primary">Guardar cambios</button>
+    </form>
+  </div>
+
+  <div class="card-panel">
+    <h3 class="section-heading">Cancelar cita</h3>
+    <form method="POST" action="/citas/${encodeURIComponent(c.idCita)}/cancelar"
+          data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">
+      <input type="hidden" name="_csrf" value="${esc(token)}">
+      <div class="form-group">
+        <label class="form-label" for="motivoCancelacion">Motivo</label>
+        <textarea class="form-control" id="motivoCancelacion" name="motivoCancelacion" rows="3" maxlength="250"></textarea>
+      </div>
+      <div class="acciones-centradas" style="margin-top: 8px;">
+        <button type="submit" class="btn-peligro">Cancelar cita</button>
+      </div>
+    </form>
+  </div>
+</div>
+`;
+
+const titulo = tituloPagina;
+%>
+<%- include('../parciales/pagina', { contenido, titulo, tituloPagina, subtituloPagina, rutaActiva: 'mis-citas' }) %>
