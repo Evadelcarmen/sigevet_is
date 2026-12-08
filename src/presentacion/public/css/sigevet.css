@@ -687,3 +687,58 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.45); }
     overflow-y: auto;
   }
 }
+
+/* ================= CONFIRMACION (ventana propia) ================= */
+.modal-confirmar-fondo {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(12, 35, 64, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-confirmar {
+  background: var(--sv-white); border-radius: 14px; padding: 28px 30px;
+  max-width: 380px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.3);
+}
+.modal-confirmar-texto {
+  font-size: 17px; font-weight: bold; color: var(--sv-navy);
+  text-align: center; margin-bottom: 26px; line-height: 1.35;
+}
+.modal-confirmar-botones { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.modal-confirmar-botones button {
+  min-width: 130px; padding: 10px 16px; border-radius: 6px;
+  font-size: 13px; font-weight: bold; cursor: pointer;
+}
+.btn-confirmar-si { background: var(--sv-red); color: var(--sv-white); border: 1px solid var(--sv-red); }
+.btn-confirmar-no { background: var(--sv-white); color: var(--sv-navy); border: 1px solid var(--sv-navy); }
+
+/* ================= AUTOCOMPLETADO ================= */
+.sugerencias-lista {
+  list-style: none; margin: 4px 0 8px; padding: 4px 0;
+  background: var(--sv-white); border: 1px solid var(--sv-navy); border-radius: 10px;
+  max-height: 260px; overflow-y: auto; box-shadow: 0 6px 18px rgba(12,35,64,.15);
+}
+.sugerencias-lista li { padding: 9px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.sugerencias-lista li:hover { background: #E8F1F4; }
+.sugerencias-lista li span { color: var(--sv-muted); font-size: 12px; }
+.sugerencias-lista li.sugerencia-vacia { cursor: default; color: var(--sv-muted); }
+.sugerencias-lista li.sugerencia-vacia:hover { background: transparent; }
+
+.d-none { display: none !important; }
+
+/* ================= DETALLE / MODIFICACION Y CANCELACION DE CITA ================= */
+.cita-actual-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cita-actual-cab .badge { padding: 6px 18px; font-size: 14px; }
+.cita-actual-datos { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; margin: 6px 0 0; }
+.cita-actual-datos dt { font-weight: bold; color: var(--sv-navy); }
+.cita-actual-datos dd { margin: 0; color: var(--sv-text); }
+.cita-actual-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.cita-acciones-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; align-items: stretch; }
+.cita-acciones-grid .card-panel { margin-bottom: 24px; }
+.cita-reprogramar-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
+.btn-peligro {
+  background: var(--sv-red); color: var(--sv-white); border: none; border-radius: 6px;
+  padding: 10px 28px; font-size: 13px; font-weight: bold; cursor: pointer;
+}
+@media (max-width: 900px) {
+  .cita-acciones-grid { grid-template-columns: 1fr; }
+  .cita-actual-datos { grid-template-columns: 110px 1fr; }
+}
