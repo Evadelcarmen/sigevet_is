@@ -1,0 +1,350 @@
+
+<%
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+
+  const f = typeof filtros !== 'undefined' ? filtros || {} : {};
+  const filas = Array.isArray(resultados) ? resultados : [];
+  const listaErrores = typeof errores !== 'undefined' && Array.isArray(errores)
+    ? errores
+    : [];
+
+  const mensajeError = typeof error !== 'undefined' ? error : '';
+  const yaBusco = typeof resultados !== 'undefined' && resultados !== null;
+
+  const filtrosPermitidos = {
+    busqueda: 'todos',
+    nombrePropietario: 'propietario',
+    nombrePaciente: 'paciente',
+    telefono: 'telefono',
+    correo: 'correo'
+  };
+
+  const filtroActivo = filtrosPermitidos[
+    Object.keys(filtrosPermitidos).find(
+      campo => f[campo] !== undefined && f[campo] !== ''
+    )
+  ] || 'todos';
+
+  const termino = f.busqueda || f.nombrePropietario ||
+    f.nombrePaciente || f.telefono || f.correo || '';
+
+  const contenido = `
+    <section class="busqueda-toolbar">
+
+      <form
+        id="form-busqueda-personas"
+        method="GET"
+        action="/personas/busqueda/resultados"
+        class="busqueda-form"
+      >
+
+        <label class="form-label" for="busqueda">
+          BUSCAR
+        </label>
+
+        <div class="busqueda-campo">
+          <input
+            class="form-control"
+            type="text"
+            id="busqueda"
+            name="${h(Object.keys(filtrosPermitidos).find(campo => f[campo] !== undefined && f[campo] !== '') || 'busqueda')}"
+            maxlength="150"
+            placeholder="Nombre, teléfono o correo"
+            value="${h(termino)}"
+            required
+          >
+
+          <button type="submit" class="btn-primary">
+            Buscar
+          </button>
+        </div>
+
+      </form>
+
+      <div class="busqueda-filtros">
+        <span class="filtros-titulo">FILTRAR POR</span>
+
+        <div class="filtros-botones">
+          <button type="button"
+                  class="filtro-btn ${filtroActivo === 'todos' ? 'activo' : ''}"
+                  data-filtro="todos"
+                  aria-pressed="${filtroActivo === 'todos'}">
+            Todos
+          </button>
+
+          <button type="button"
+                  class="filtro-btn ${filtroActivo === 'propietario' ? 'activo' : ''}"
+                  data-filtro="propietario"
+                  aria-pressed="${filtroActivo === 'propietario'}">
+            Propietario
+          </button>
+
+          <button type="button"
+                  class="filtro-btn ${filtroActivo === 'paciente' ? 'activo' : ''}"
+                  data-filtro="paciente"
+                  aria-pressed="${filtroActivo === 'paciente'}">
+            Paciente
+          </button>
+
+          <button type="button"
+                  class="filtro-btn ${filtroActivo === 'telefono' ? 'activo' : ''}"
+                  data-filtro="telefono"
+                  aria-pressed="${filtroActivo === 'telefono'}">
+            Teléfono
+          </button>
+
+          <button type="button"
+                  class="filtro-btn ${filtroActivo === 'correo' ? 'activo' : ''}"
+                  data-filtro="correo"
+                  aria-pressed="${filtroActivo === 'correo'}">
+            Correo
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    ${listaErrores.length ? `
+      <div class="alert-banner error" role="alert">
+        ${listaErrores.map(e => `<p>${h(e.msg)}</p>`).join('')}
+      </div>
+    ` : ''}
+
+    ${mensajeError ? `
+      <div class="alert-banner error" role="alert">
+        ${h(mensajeError)}
+      </div>
+    ` : ''}
+
+    <section class="card-panel busqueda-resultados">
+
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead>
+            <tr>
+              <th>PROPIETARIO</th>
+              <th>TELÉFONO</th>
+              <th>CORREO</th>
+              <th>PACIENTES</th>
+              <th>ACCIONES</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${filas.length ? filas.map(fila => `
+              <tr>
+                <td>${h(fila.nombrePropietario)}</td>
+                <td>${h(fila.telefono)}</td>
+                <td>${h(fila.correo)}</td>
+
+                <td>
+                  ${fila.nombrePaciente
+                    ? h(fila.nombrePaciente)
+                    : 'Sin paciente'}
+                </td>
+
+                <td class="col-actions">
+                  ${fila.idPaciente ? `
+                    <a
+                      class="btn-table-action"
+                      href="/personas/editar/${encodeURIComponent(fila.idPaciente)}"
+                      title="Actualizar propietario y paciente">
+                      Editar
+                    </a>
+                  ` : `
+                    <button
+                      type="button"
+                      class="btn-table-action"
+                      disabled
+                      title="No hay un paciente asociado">
+                      Editar
+                    </button>
+                  `}
+
+                  <button
+                    type="button"
+                    class="btn-table-action"
+                    disabled
+                    title="La ficha para este rol está pendiente">
+                    Ver ficha
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-table-action"
+                    disabled
+                    title="El módulo de citas está pendiente">
+                    Agendar
+                  </button>
+                </td>
+              </tr>
+            `).join('') : `
+              <tr>
+                <td colspan="5" class="empty-row">
+                  ${yaBusco
+                    ? 'No se encontraron propietarios o pacientes.'
+                    : 'Realiza una búsqueda para mostrar los resultados.'}
+                </td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+
+      ${yaBusco ? `
+        <p class="busqueda-total">
+          Resultados encontrados:
+          <strong>${filas.length}</strong>
+        </p>
+      ` : ''}
+
+    </section>
+
+    <style>
+      .busqueda-toolbar {
+        margin-bottom: 20px;
+      }
+
+      .busqueda-form {
+        margin-bottom: 20px;
+      }
+
+      .busqueda-form .form-label {
+        display: block;
+        font-size: 11px;
+        font-weight: bold;
+        color: var(--sv-muted);
+        margin-bottom: 8px;
+      }
+
+      .busqueda-campo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .busqueda-campo .form-control {
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        border-radius: 5px;
+      }
+
+      .busqueda-campo .btn-primary {
+        min-width: 115px;
+        height: 42px;
+        border-radius: 5px;
+      }
+
+      .busqueda-filtros {
+        margin-top: 16px;
+      }
+
+      .filtros-titulo {
+        display: block;
+        font-size: 11px;
+        font-weight: bold;
+        color: var(--sv-muted);
+        margin-bottom: 9px;
+      }
+
+      .filtros-botones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+
+      .filtro-btn {
+        background: white;
+        color: var(--sv-navy);
+        border: 1px solid var(--sv-navy);
+        border-radius: 3px;
+        padding: 8px 17px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background .2s, color .2s;
+      }
+
+      .filtro-btn:hover,
+      .filtro-btn.activo {
+        background: var(--sv-navy);
+        color: white;
+      }
+
+      .busqueda-resultados {
+        min-height: 220px;
+        padding: 24px;
+      }
+
+      .busqueda-resultados .sv-table {
+        min-width: 850px;
+      }
+
+      .busqueda-resultados .sv-table th {
+        font-size: 10px;
+        padding: 14px 10px;
+      }
+
+      .busqueda-resultados .sv-table td {
+        font-size: 11px;
+        padding: 12px 10px;
+      }
+
+      .busqueda-resultados .col-actions {
+        text-align: center;
+      }
+
+      .busqueda-resultados .btn-table-action {
+        padding: 6px 9px;
+        margin: 2px;
+        font-size: 11px;
+      }
+
+      .busqueda-resultados .btn-table-action:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+      }
+
+      .busqueda-total {
+        margin-top: 18px;
+        color: var(--sv-muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 768px) {
+        .busqueda-campo {
+          flex-wrap: wrap;
+        }
+
+        .busqueda-campo .form-control,
+        .busqueda-campo .btn-primary {
+          width: 100%;
+        }
+
+        .busqueda-resultados {
+          padding: 14px;
+        }
+      }
+    </style>
+
+    <script src="/js/personas.js" defer></script>
+  `;
+
+  const titulo = 'Búsqueda de propietarios y pacientes';
+  const tituloPagina = 'BÚSQUEDA DE PROPIETARIOS Y PACIENTES';
+  const rutaActiva = 'buscar-paciente';
+%>
+
+<%- include('../parciales/pagina', {
+  contenido,
+  titulo,
+  tituloPagina,
+  rutaActiva
+}) %>

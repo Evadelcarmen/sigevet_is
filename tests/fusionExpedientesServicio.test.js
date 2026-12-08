@@ -10,7 +10,8 @@ const fusionRepo = require('../src/datos/repositorios/fusionExpedientesRepositor
 const fusionServicio = require('../src/logica/clinica/fusionExpedientesServicio');
 
 describe('fusionExpedientesServicio', () => {
-  const actor = { idUsuario: 1 };
+const { ROLES } = require('../src/config/roles');
+const actor = { idUsuario: 1, rol: ROLES.MEDICO };
 
   const expedienteEjemplo = {
     idPaciente: 1,

@@ -591,3 +591,157 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.45); }
 @media (min-width: 769px) {
   .app-layout.menu-oculto .sidebar { display: none; }
 }
+
+/* ================= REGISTRO DE PROPIETARIO Y PACIENTE (prototipo) ================= */
+.registro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 32px;
+  align-items: stretch;
+}
+
+.registro-grid .card-panel {
+  margin-bottom: 0;
+  border-radius: 32px;
+  padding: 26px 28px 30px;
+  background: var(--sv-white);
+}
+
+.registro-grid .section-heading {
+  font-size: 16px;
+  color: var(--sv-navy);
+  margin-bottom: 18px;
+}
+
+.registro-grid .form-group .form-label,
+.registro-grid .form-label {
+  text-transform: none !important;
+  letter-spacing: 0;
+  font-weight: normal;
+  font-size: 13px;
+  color: var(--sv-navy);
+  margin-bottom: 4px;
+}
+
+.registro-grid .form-control {
+  border: 1px solid var(--sv-text, #111);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.registro-grid textarea.form-control {
+  resize: vertical;
+  min-height: 56px;
+  font-family: inherit;
+}
+
+.rejilla-paciente {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+  align-items: start;
+}
+
+.rejilla-paciente .form-group { margin-bottom: 0; }
+
+.acciones-centradas {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  margin-top: 28px;
+}
+
+.acciones-centradas .btn-primary,
+.acciones-centradas .btn-secondary {
+  min-width: 210px;
+  text-align: center;
+  text-decoration: none;
+  padding: 14px 24px;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.acciones-centradas .btn-secondary {
+  background: var(--sv-white);
+  color: var(--sv-navy);
+  border: 1px solid var(--sv-red);
+}
+
+@media (max-width: 900px) {
+  .registro-grid { grid-template-columns: 1fr; }
+  .rejilla-paciente { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acciones-centradas { flex-direction: column; gap: 14px; }
+}
+
+/* Barra lateral fija: "Cerrar sesión" siempre visible aunque la página sea larga */
+@media (min-width: 769px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
+    overflow-y: auto;
+  }
+}
+
+/* ================= CONFIRMACION (ventana propia) ================= */
+.modal-confirmar-fondo {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(12, 35, 64, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-confirmar {
+  background: var(--sv-white); border-radius: 14px; padding: 28px 30px;
+  max-width: 380px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.3);
+}
+.modal-confirmar-texto {
+  font-size: 17px; font-weight: bold; color: var(--sv-navy);
+  text-align: center; margin-bottom: 26px; line-height: 1.35;
+}
+.modal-confirmar-botones { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.modal-confirmar-botones button {
+  min-width: 130px; padding: 10px 16px; border-radius: 6px;
+  font-size: 13px; font-weight: bold; cursor: pointer;
+}
+.btn-confirmar-si { background: var(--sv-red); color: var(--sv-white); border: 1px solid var(--sv-red); }
+.btn-confirmar-no { background: var(--sv-white); color: var(--sv-navy); border: 1px solid var(--sv-navy); }
+
+/* ================= AUTOCOMPLETADO ================= */
+.sugerencias-lista {
+  list-style: none; margin: 4px 0 8px; padding: 4px 0;
+  background: var(--sv-white); border: 1px solid var(--sv-navy); border-radius: 10px;
+  max-height: 260px; overflow-y: auto; box-shadow: 0 6px 18px rgba(12,35,64,.15);
+}
+.sugerencias-lista li { padding: 9px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.sugerencias-lista li:hover { background: #E8F1F4; }
+.sugerencias-lista li span { color: var(--sv-muted); font-size: 12px; }
+.sugerencias-lista li.sugerencia-vacia { cursor: default; color: var(--sv-muted); }
+.sugerencias-lista li.sugerencia-vacia:hover { background: transparent; }
+
+.d-none { display: none !important; }
+
+/* ================= DETALLE / MODIFICACION Y CANCELACION DE CITA ================= */
+.cita-actual-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cita-actual-cab .badge { padding: 6px 18px; font-size: 14px; }
+.cita-actual-datos { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; margin: 6px 0 0; }
+.cita-actual-datos dt { font-weight: bold; color: var(--sv-navy); }
+.cita-actual-datos dd { margin: 0; color: var(--sv-text); }
+.cita-actual-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.cita-acciones-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; align-items: stretch; }
+.cita-acciones-grid .card-panel { margin-bottom: 24px; }
+.cita-reprogramar-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
+.btn-peligro {
+  background: var(--sv-red); color: var(--sv-white); border: none; border-radius: 6px;
+  padding: 10px 28px; font-size: 13px; font-weight: bold; cursor: pointer;
+}
+@media (max-width: 900px) {
+  .cita-acciones-grid { grid-template-columns: 1fr; }
+  .cita-actual-datos { grid-template-columns: 110px 1fr; }
+}
+
+.topbar-subtitle { display: block; font-size: 14px; font-weight: normal; color: var(--sv-muted); text-transform: none; margin-top: 2px; }
+.nota-horarios { font-size: 12px; color: var(--sv-muted); margin: 8px 0; }

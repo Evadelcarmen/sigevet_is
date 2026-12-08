@@ -1,1 +1,51 @@
-<% const contenido = `<section class="welcome"><span class="eyebrow">PANEL DE CONTROL</span><h1>Hola, ${usuario.nombre}</h1><p>Supervisión general, reportes y revisión de actividad.</p></section><section class="panel-card"><h2>Accesos disponibles</h2><div class="quick-grid"><a class="quick-card" href="/reportes"><b>Reportes</b><span>Indicadores de la clínica</span></a><a class="quick-card" href="/bitacora"><b>Bitácora</b><span>Auditoría de actividad</span></a></div></section>`; const titulo='Panel - Director de la clínica'; %><%- include('../parciales/pagina',{contenido,titulo}) %>
+<%
+  const _c = (typeof cifras !== 'undefined' && cifras) ? cifras : {};
+  const contenido = `
+    <div class="card-panel">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #162B44; margin-top: 0; margin-bottom: 14px;">
+        Resumen
+      </h2>
+
+      <div class="kpi-grid">
+        <div class="kpi-card green">
+          <div class="kpi-label">Correcciones pendientes</div>
+          <div class="kpi-value">${_c.correccionesPendientes ?? 0}</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Citas de esta semana</div>
+          <div class="kpi-value">${_c.citasSemana ?? 0}</div>
+        </div>
+        <div class="kpi-card slate">
+          <div class="kpi-label">Consultas del mes</div>
+          <div class="kpi-value">${_c.consultasMes ?? 0}</div>
+        </div>
+        <div class="kpi-card slate">
+          <div class="kpi-label">Inasistencias del mes</div>
+          <div class="kpi-value">${_c.inasistenciasMes ?? 0}</div>
+        </div>
+      </div>
+
+      <div class="admin-actions-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 780px; margin: 24px auto 8px;">
+        <a class="admin-action-box" href="/reportes">
+          <strong>Reporte administrativo</strong>
+          <span>Por rango de fecha y tipo</span>
+        </a>
+        <a class="admin-action-box" href="/clinica/correcciones">
+          <strong>Correcciones Clínicas</strong>
+          <span>Solicitud con más de 24 horas</span>
+        </a>
+        <a class="admin-action-box" href="/bitacora">
+          <strong>Bitácora de auditoría</strong>
+          <span>Por rango o fecha</span>
+        </a>
+        <a class="admin-action-box" href="/administracion/vacunas">
+          <strong>Catálogo de vacunas</strong>
+          <span>Agregar, editar y eliminar</span>
+        </a>
+      </div>
+    </div>
+  `;
+  const titulo = 'PANEL DE CONTROL';
+  const rutaActiva = 'panel';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>

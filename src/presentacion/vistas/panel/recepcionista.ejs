@@ -1,1 +1,58 @@
-<% const contenido = `<section class="welcome"><span class="eyebrow">PANEL DE CONTROL</span><h1>Hola, ${usuario.nombre}</h1><p>Atención de propietarios, pacientes y citas.</p></section><section class="panel-card"><h2>Accesos disponibles</h2><p class="muted">Las funciones de este perfil se habilitarán conforme se integren los módulos correspondientes.</p></section>`; const titulo='Panel - Recepcionista'; %><%- include('../parciales/pagina',{contenido,titulo}) %>
+<%
+  const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const _c = (typeof cifras !== 'undefined' && cifras) ? cifras : {};
+  const _prox = Array.isArray(_c.proximas) ? _c.proximas : [];
+  const claseEstado = (e) => (e === 'En espera' ? 'verde' : e === 'Solicitada' ? 'rojo' : 'pizarra');
+  const filas = _prox.length === 0
+    ? '<tr><td colspan="5">No hay citas pendientes para hoy.</td></tr>'
+    : _prox.map((c) => `
+        <tr>
+          <td>${h(c.Hora)}</td>
+          <td>${h(c.paciente)}</td>
+          <td>${h(c.medico)}</td>
+          <td>${h(c.servicio)}</td>
+          <td><span class="estado-texto ${claseEstado(c.Estado)}">${h(c.Estado)}</span></td>
+        </tr>`).join('');
+
+  const contenido = `
+    <div class="card-panel">
+      <h2 class="section-heading">Información y gestión</h2>
+
+      <div class="kpi-grid">
+        <div class="kpi-card slate">
+          <div class="kpi-label">Citas de hoy</div>
+          <div class="kpi-value">${_c.citasHoy ?? 0}</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Solicitudes por revisar</div>
+          <div class="kpi-value">${String(_c.solicitudes ?? 0).padStart(2, '0')}</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Pacientes en espera</div>
+          <div class="kpi-value">${_c.enEspera ?? 0}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Revisiones próximas o vencidas</div>
+          <div class="kpi-value">${_c.revisiones ?? 0}</div>
+        </div>
+      </div>
+
+      <h3 class="titulo-seccion">Próximas citas</h3>
+      <div class="table-responsive">
+        <table class="sv-table">
+          <thead><tr><th>Hora</th><th>Paciente</th><th>Veterinario</th><th>Servicio</th><th>Estado</th></tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+      </div>
+
+      <div class="acciones-panel">
+        <a class="btn-panel" href="/citas/nueva">Registrar cita</a>
+        <a class="btn-panel" href="/citas/agenda">Agenda médica</a>
+        <a class="btn-panel" href="/personas/registro">Registrar propietario y paciente</a>
+      </div>
+    </div>
+  `;
+  const titulo = 'PANEL DE CONTROL';
+  const rutaActiva = 'panel';
+%>
+<%- include('../parciales/pagina', { contenido, titulo, rutaActiva }) %>

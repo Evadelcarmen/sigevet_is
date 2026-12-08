@@ -1,0 +1,317 @@
+
+<%
+const h = (valor) => String(valor ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const d = datos || {};
+const fechaISO = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '')); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(v || ''); };
+
+const mensajeError = error
+  ? `<div class="alert-banner error" role="alert">
+       <span>${h(error)}</span>
+     </div>`
+  : '';
+
+const mensajeExito = resultado
+  ? `<div class="alert-banner success" role="status">
+       <span>Datos actualizados correctamente; el cambio quedó registrado en la bitácora.</span>
+     </div>`
+  : '';
+
+const contenido = `
+<style>
+  /* Estilos exclusivos de la pantalla UI-07 */
+  .ui07-page {
+    width: 100%;
+  }
+
+  .ui07-title {
+    color: var(--sv-navy);
+    font-size: 23px;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+
+  .ui07-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .ui07-card {
+    background: var(--sv-white);
+    border: 1px solid var(--sv-border);
+    border-radius: 12px;
+    padding: 24px;
+    min-width: 0;
+  }
+
+  .ui07-card h2 {
+    color: var(--sv-navy);
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 22px;
+  }
+
+  .ui07-card .form-group {
+    margin-bottom: 17px;
+  }
+
+  .ui07-card .form-label {
+    display: block;
+    color: var(--sv-navy);
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 7px;
+    text-transform: none;
+  }
+
+  .ui07-card .form-control {
+    width: 100%;
+    height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--sv-border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--sv-text);
+    font-size: 13px;
+  }
+
+  .ui07-card .form-control:focus {
+    outline: 2px solid var(--sv-slate);
+    outline-offset: 1px;
+    border-color: var(--sv-navy);
+  }
+
+  .ui07-patient-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+
+  .ui07-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+    margin-top: 28px;
+  }
+
+  .ui07-actions .btn-outline-danger {
+    padding: 10px 22px;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+  }
+
+  .ui07-actions .btn-primary {
+    padding: 12px 24px;
+  }
+
+  .ui07-alerts {
+    margin-top: 18px;
+  }
+
+  @media (max-width: 900px) {
+    .ui07-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .ui07-card {
+      padding: 18px;
+    }
+
+    .ui07-patient-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .ui07-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+
+    .ui07-actions > * {
+      width: 100%;
+    }
+  }
+</style>
+
+<div class="ui07-page">
+  <form
+    method="POST"
+    action="/personas/editar/${encodeURIComponent(String(idPaciente || ''))}"
+    id="form-edicion-personas"
+  >
+    <input type="hidden" name="_csrf" value="${h(typeof csrfToken !== 'undefined' ? csrfToken : '')}">
+
+    <div class="ui07-layout">
+
+      <section class="ui07-card">
+        <h2>Datos de contacto del propietario</h2>
+
+        <div class="form-group">
+          <label class="form-label" for="nombrecompleto">Nombre</label>
+          <input
+            class="form-control"
+            type="text"
+            id="nombrecompleto"
+            name="nombrecompleto"
+            maxlength="150"
+            value="${h(d.nombrecompleto)}"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="telefono">Teléfono</label>
+          <input
+            class="form-control"
+            type="tel"
+            id="telefono"
+            name="telefono"
+            maxlength="20"
+            value="${h(d.telefono)}"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="correo">Correo electrónico</label>
+          <input
+            class="form-control"
+            type="email"
+            id="correo"
+            name="correo"
+            maxlength="100"
+            value="${h(d.correo)}"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="domicilio">Domicilio</label>
+          <input
+            class="form-control"
+            type="text"
+            id="domicilio"
+            name="domicilio"
+            maxlength="200"
+            value="${h(d.domicilio)}"
+            required
+          >
+        </div>
+      </section>
+
+      <section class="ui07-card">
+        <h2>Características del paciente</h2>
+
+        <div class="ui07-patient-grid">
+
+          <div class="form-group">
+            <label class="form-label" for="nombre">Nombre</label>
+            <input
+              class="form-control"
+              type="text"
+              id="nombre"
+              name="nombre"
+              maxlength="50"
+              value="${h(d.nombre)}"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="especie">Especie</label>
+            <input
+              class="form-control"
+              type="text"
+              id="especie"
+              name="especie"
+              maxlength="50"
+              value="${h(d.especie)}"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="raza">Raza</label>
+            <input
+              class="form-control"
+              type="text"
+              id="raza"
+              name="raza"
+              maxlength="50"
+              value="${h(d.raza)}"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="peso">Peso (kg)</label>
+            <input
+              class="form-control"
+              type="number"
+              id="peso"
+              name="peso"
+              min="0.01"
+              max="999.99"
+              step="0.01"
+              value="${h(d.peso)}"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sexo">Sexo</label>
+            <select class="form-control" id="sexo" name="sexo">
+              <option value="">Seleccionar</option>
+              <option value="Macho" ${d.sexo === 'Macho' ? 'selected' : ''}>Macho</option>
+              <option value="Hembra" ${d.sexo === 'Hembra' ? 'selected' : ''}>Hembra</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fechaNacimiento">Fecha de nacimiento</label>
+            <input
+              class="form-control"
+              type="date"
+              id="fechaNacimiento"
+              name="fechaNacimiento" max="${new Date().toISOString().slice(0,10)}"
+              value="${h(fechaISO(d.fechaNacimiento))}"
+            >
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <div class="ui07-actions">
+      <a href="/personas/busqueda" class="btn-outline-danger">
+        Cancelar
+      </a>
+
+      <button type="submit" class="btn-primary">
+        Guardar Cambios
+      </button>
+    </div>
+
+    <div class="ui07-alerts">
+      ${mensajeExito}
+      ${mensajeError}
+    </div>
+
+  </form>
+</div>
+`;
+
+const titulo = 'ACTUALIZACIÓN DE DATOS';
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo }) %>

@@ -37,10 +37,18 @@ router.use('/notificaciones', requerirSesion, require('./notificaciones'));
 // Modulo de personas: UI-05, UI-06, UI-07 y UI-08 (C).
 router.use('/personas', requerirSesion, require('./personas'));
 
-// Modulo de citas: UI-09 a UI-14 (D).
+// Modulo de citas: el propietario usa su flujo (citasPropietario, C) y el personal el de D.
+// Si una ruta no es del propietario, el control pasa a las rutas de D.
+const rutasCitasPropietario = require('./citasPropietario');
+const { ROLES: _ROLES } = require('../../config/roles');
 router.use(
   '/citas',
   requerirSesion,
+  (req, res, next) => (
+    req.session.usuario && req.session.usuario.rol === _ROLES.PROPIETARIO
+      ? rutasCitasPropietario(req, res, next)
+      : next()
+  ),
   requerirRol(ROLES.RECEPCIONISTA, ROLES.PROPIETARIO, ROLES.MEDICO, ROLES.DIRECTOR),
   require('./citas')
 );

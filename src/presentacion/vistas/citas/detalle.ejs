@@ -1,4 +1,4 @@
-﻿<%
+<%
   const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
@@ -24,6 +24,10 @@
   const tituloPagina = 'DETALLE DE CITA';
   const rutaActiva = rol === 'propietario' ? 'mis-citas' : 'agenda';
 
+  const clasePill = { 'Confirmada': 'badge-success', 'Solicitada': 'badge-info', 'Cancelada': 'badge-danger', 'Rechazada': 'badge-danger', 'No presentada': 'badge-danger' }[c && c.Estado] || 'badge-muted';
+  const otros = siguientes.filter(e => e !== 'Cancelada');
+  const puedeCancelar = siguientes.includes('Cancelada');
+
   const contenido = !c ? `
     <div class="card-panel">
       <h2 class="section-heading">Detalle de cita</h2>
@@ -31,73 +35,89 @@
       <p>Vuelva a abrir la cita desde la <a href="/citas/${rol === 'propietario' ? 'mis-citas' : 'agenda'}">lista de citas</a>.</p>
     </div>
   ` : `
-    <div class="card-panel">
-      <h2 class="section-heading">Cita #${h(c.idCita)}</h2>
-      ${listaErrores.length ? `
-        <div class="alert-banner error" role="alert">
-          <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
-          <span class="alert-bell">&#128276;</span>
-        </div>` : ''}
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px;">
-        <div><strong>Fecha</strong><br>${fmtFecha(c.Fecha)}</div>
-        <div><strong>Hora</strong><br>${h(hora(c.Hora))}</div>
-        <div><strong>Mascota</strong><br>${h(c.paciente ?? c.nombrePaciente ?? '')}</div>
-        <div><strong>Propietario</strong><br>${h(c.propietario ?? c.nombrePropietario ?? '')}</div>
-        <div><strong>Servicio</strong><br>${h(c.servicio ?? c.nombreServicio ?? '')}</div>
-        <div><strong>Veterinario</strong><br>${h(c.medico ?? c.veterinario ?? '')}</div>
-        <div><strong>Estado</strong><br>${h(c.Estado)}</div>
-        <div><strong>Motivo</strong><br>${h(c.Motivo || '—')}</div>
-      </div>
+    ${listaErrores.length ? `
+      <div class="alert-banner error" role="alert">
+        <span>${listaErrores.map(e => h(e.msg)).join(' ')}</span>
+        <span class="alert-bell">&#128276;</span>
+      </div>` : ''}
 
-      ${siguientes.length ? `
-        <h3 class="section-heading">Cambiar estado</h3>
-        ${siguientes.map(e => `
-          <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline-block; margin-right:8px;">
-            <input type="hidden" name="_csrf" value="${h(csrfToken)}">
-            <input type="hidden" name="nuevoEstado" value="${h(e)}">
-            ${e === 'Cancelada' ? '<input class="form-control" type="text" name="motivo" placeholder="Motivo" required maxlength="250" style="display:inline-block; width:180px;">' : ''}
-            <button type="submit" class="btn-primary">${h(e)}</button>
-          </form>`).join('')}
-      ` : ''}
+    <div class="card-panel">
+      <div class="cita-actual-cab">
+        <h2 class="section-heading">Cita actual</h2>
+        <span class="badge ${clasePill}">${h(c.Estado)}</span>
+      </div>
+      <dl class="cita-actual-datos">
+        <dt>Paciente</dt><dd>${h(c.paciente ?? c.nombrePaciente ?? '')}${c.propietario || c.nombrePropietario ? ' · Propietario/a ' + h(c.propietario ?? c.nombrePropietario) : ''}</dd>
+        <dt>Servicio</dt><dd>${h(c.servicio ?? c.nombreServicio ?? '')}</dd>
+        <dt>Veterinario</dt><dd>${h(c.medico ?? c.veterinario ?? '')}</dd>
+        <dt>Fecha y hora</dt><dd>${fmtFecha(c.Fecha)} · ${h(hora(c.Hora))}</dd>
+        <dt>Motivo</dt><dd>${h(c.Motivo || '—')}</dd>
+      </dl>
+      ${otros.length ? `
+        <div class="cita-actual-acciones">
+          ${otros.map(e => `
+            <form method="post" action="/citas/${h(c.idCita)}/estado">
+              <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+              <input type="hidden" name="nuevoEstado" value="${h(e)}">
+              <button type="submit" class="btn-primary">${h(e)}</button>
+            </form>`).join('')}
+        </div>` : ''}
     </div>
 
-    ${puedeModificar ? `
-    <div class="card-panel">
-      <h3 class="section-heading">Reprogramar cita</h3>
-      <form method="post" action="/citas/${h(c.idCita)}/modificar">
-        <input type="hidden" name="_csrf" value="${h(csrfToken)}">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-          <div class="form-group">
-            <label class="form-label" for="fecha">Fecha</label>
-            <input class="form-control" id="fecha" type="date" name="fecha" value="${h(isoFecha(c.Fecha))}" required>
+    ${(puedeModificar || puedeCancelar) ? `
+    <div class="cita-acciones-grid">
+      ${puedeModificar ? `
+      <div class="card-panel">
+        <h3 class="section-heading">Reprogramar</h3>
+        <form method="post" action="/citas/${h(c.idCita)}/modificar">
+          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+          <div class="cita-reprogramar-campos">
+            <div class="form-group">
+              <label class="form-label" for="fecha">Nueva fecha</label>
+              <input class="form-control" id="fecha" type="date" name="fecha" value="${h(isoFecha(c.Fecha))}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="hora">Nueva hora</label>
+              <input class="form-control" id="hora" type="time" name="hora" step="900" value="${h(hora(c.Hora))}" required>
+            </div>
+            ${esRecepcion ? `
+            <div class="form-group">
+              <label class="form-label" for="idVeterinario">Veterinario</label>
+              <select class="form-control" id="idVeterinario" name="idVeterinario">
+                ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(v.idVeterinario) === String(c.idVeterinario) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
+              </select>
+            </div>` : ''}
+            <div class="form-group">
+              <label class="form-label" for="idServicio">Servicio</label>
+              <select class="form-control" id="idServicio" name="idServicio">
+                ${listaServicios.map(s => {
+                  const idS = s.idServicio ?? s.id ?? '';
+                  return `<option value="${h(idS)}" ${String(idS) === String(c.idServicio) ? 'selected' : ''}>${h(s.nombre || s.Nombre || ('Servicio #' + idS))}</option>`;
+                }).join('')}
+              </select>
+            </div>
           </div>
+          <input type="hidden" name="motivo" value="${h(c.Motivo)}">
+          <button type="submit" class="btn-primary">Guardar cambios</button>
+        </form>
+      </div>` : '<div></div>'}
+
+      ${puedeCancelar ? `
+      <div class="card-panel">
+        <h3 class="section-heading">Cancelar cita</h3>
+        <form method="post" action="/citas/${h(c.idCita)}/estado"
+              data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">
+          <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+          <input type="hidden" name="nuevoEstado" value="Cancelada">
           <div class="form-group">
-            <label class="form-label" for="hora">Hora</label>
-            <input class="form-control" id="hora" type="time" name="hora" step="900" value="${h(hora(c.Hora))}" required>
+            <label class="form-label" for="motivoCancelacion">Motivo</label>
+            <textarea class="form-control" id="motivoCancelacion" name="motivo" rows="3" maxlength="250" required></textarea>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="idServicio">Servicio</label>
-            <select class="form-control" id="idServicio" name="idServicio">
-              ${listaServicios.map(s => {
-                const idS = s.idServicio ?? s.id ?? '';
-                return `<option value="${h(idS)}" ${String(idS) === String(c.idServicio) ? 'selected' : ''}>${h(s.nombre || s.Nombre || ('Servicio #' + idS))}</option>`;
-              }).join('')}
-            </select>
+          <div class="acciones-centradas" style="margin-top:8px;">
+            <button type="submit" class="btn-peligro">Cancelar cita</button>
           </div>
-          ${esRecepcion ? `
-          <div class="form-group">
-            <label class="form-label" for="idVeterinario">Veterinario</label>
-            <select class="form-control" id="idVeterinario" name="idVeterinario">
-              ${listaVeterinarios.map(v => `<option value="${h(v.idVeterinario)}" ${String(v.idVeterinario) === String(c.idVeterinario) ? 'selected' : ''}>${h(v.nombrecompleto)}</option>`).join('')}
-            </select>
-          </div>` : ''}
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="motivo">Motivo</label>
-          <textarea class="form-control" id="motivo" name="motivo" rows="2" maxlength="250">${h(c.Motivo)}</textarea>
-        </div>
-        <button type="submit" class="btn-primary">Guardar cambios</button>
-      </form>
+        </form>
+      </div>` : '<div></div>'}
     </div>` : ''}
   `;
 %>

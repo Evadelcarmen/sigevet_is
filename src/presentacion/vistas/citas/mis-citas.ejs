@@ -1,0 +1,145 @@
+
+<%
+const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const lista = Array.isArray(citas) ? citas : [];
+const token = typeof csrfToken !== 'undefined' ? csrfToken : '';
+const filtro = String(typeof mascotaSeleccionada !== 'undefined' ? mascotaSeleccionada : 'todas');
+
+const mascotas = [...new Map(
+  lista.map(c => [String(c.idPaciente), {
+    id: String(c.idPaciente),
+    nombre: c.nombrePaciente || 'Mascota'
+  }])
+).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+const citasFiltradas = filtro === 'todas'
+  ? lista
+  : lista.filter(c => String(c.idPaciente) === filtro);
+
+const fechaFormato = (fecha) => {
+  if (!fecha) return '—';
+  const p = String(fecha).slice(0, 10).split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : esc(fecha);
+};
+
+const horaFormato = (hora) => String(hora || '').slice(0, 5);
+
+const puedeModificar = (estado) =>
+  ['Solicitada', 'Confirmada'].includes(String(estado));
+
+const claseEstado = (estado) => ({
+  'Solicitada': 'solicitada',
+  'Confirmada': 'confirmada',
+  'Cancelada': 'cancelada',
+  'Finalizada': 'finalizada',
+  'En atención': 'atencion',
+  'No presentada': 'nopresentada'
+}[String(estado)] || 'otro');
+
+const contenido = `
+<style>
+.owner-my-appointments{display:flex;flex-direction:column;gap:22px;color:#183047}
+.owner-my-appointments h1{font-size:23px;color:#17344d;margin:0}
+.owner-my-appointments .subtitle{font-size:13px;color:#70808d;margin:6px 0 0}
+.owner-filters{display:flex;gap:9px;flex-wrap:wrap}
+.owner-filter{padding:8px 17px;border:1px solid #b9c7ce;border-radius:22px;text-decoration:none;color:#294359;background:#fff;font-size:12px}
+.owner-filter.active{background:#102d49;color:#fff;border-color:#102d49}
+.owner-appointments-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.owner-appointment-card{background:#fff;border:1px solid #d5dfe3;border-radius:13px;padding:17px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.owner-appointment-card h2{font-size:15px;margin:0;color:#18364f}
+.owner-appointment-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.owner-state{display:inline-block;border-radius:20px;padding:5px 10px;font-size:10px;font-weight:800;white-space:nowrap}
+.owner-state.solicitada{background:#fff3d7;color:#916500}
+.owner-state.confirmada{background:#e0f1e8;color:#216744}
+.owner-state.cancelada{background:#fce8e8;color:#a53b3b}
+.owner-state.finalizada{background:#e9edf0;color:#536575}
+.owner-state.atencion{background:#e1eff8;color:#28648c}
+.owner-state.nopresentada{background:#f1e9f5;color:#714d80}
+.owner-state.otro{background:#edf0f2;color:#526271}
+.owner-appointment-detail{font-size:12px;color:#5f7282;margin:0}
+.owner-appointment-detail strong{color:#29445b}
+.owner-appointment-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+.owner-appointment-actions form{margin:0}
+.owner-action{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:7px;text-decoration:none;font-size:11px;font-weight:700;border:1px solid #9eafba;background:#fff;color:#29445b;cursor:pointer}
+.owner-action.primary{background:#102d49;border-color:#102d49;color:#fff}
+.owner-action.danger{background:#b52f3b;border-color:#b52f3b;color:#fff}
+.owner-no-appointments{background:#fff;border:1px solid #d5dfe3;border-radius:12px;padding:30px;text-align:center;color:#6b7d8a;font-size:13px}
+@media(max-width:650px){.owner-appointments-grid{grid-template-columns:1fr}}
+</style>
+
+<section class="owner-my-appointments">
+  <header>
+    <h1>Mis citas</h1>
+    <p class="subtitle">Consulta, reprograma o cancela tus citas veterinarias.</p>
+  </header>
+
+  <nav class="owner-filters" aria-label="Filtrar citas por mascota">
+    <a href="/citas/mis-citas" class="owner-filter ${filtro === 'todas' ? 'active' : ''}">Todas</a>
+    ${mascotas.map(m => `
+      <a href="/citas/mis-citas?mascota=${encodeURIComponent(m.id)}"
+         class="owner-filter ${filtro === m.id ? 'active' : ''}">
+        ${esc(m.nombre)}
+      </a>
+    `).join('')}
+  </nav>
+
+  ${
+    citasFiltradas.length ? `
+      <div class="owner-appointments-grid">
+        ${citasFiltradas.map(c => `
+          <article class="owner-appointment-card">
+            <div class="owner-appointment-head">
+              <h2>${esc(c.nombrePaciente)} - ${esc(c.nombreServicio)}</h2>
+              <span class="owner-state ${claseEstado(c.estado)}">${esc(c.estado)}</span>
+            </div>
+
+            <p class="owner-appointment-detail">
+              <strong>Fecha:</strong> ${fechaFormato(c.fecha)}
+            </p>
+
+            <p class="owner-appointment-detail">
+              <strong>Hora:</strong> ${esc(horaFormato(c.hora))}
+            </p>
+
+            <p class="owner-appointment-detail">
+              <strong>Veterinario:</strong> ${esc(c.nombreVeterinario || 'No asignado')}
+            </p>
+
+            ${
+              puedeModificar(c.estado) ? `
+                <div class="owner-appointment-actions">
+                  <a class="owner-action primary"
+                     href="/citas/${encodeURIComponent(c.idCita)}/modificar">
+                    Reprogramar cita
+                  </a>
+
+                  <form method="POST"
+                        action="/citas/${encodeURIComponent(c.idCita)}/cancelar"
+                        data-confirmar="¿Está seguro de que desea cancelar esta cita?" data-confirmar-si="Sí, cancelar cita">
+                    <input type="hidden" name="_csrf" value="${esc(token)}">
+                    <button type="submit" class="owner-action danger">
+                      Cancelar cita
+                    </button>
+                  </form>
+                </div>
+              ` : ''
+            }
+          </article>
+        `).join('')}
+      </div>
+    ` : `
+      <div class="owner-no-appointments">
+        No tiene citas programadas actualmente.
+      </div>
+    `
+  }
+</section>
+`;
+
+const titulo = 'Mis citas - SIGEVET';
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo }) %>

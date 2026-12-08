@@ -15,7 +15,8 @@ const EVENTO = Object.freeze({
   RECUPERACION_SOLICITADA: 'RECUPERACION_SOLICITADA',
   CUENTA_CREADA: 'CUENTA_CREADA',
   CONTRASENA_TEMPORAL: 'CONTRASENA_TEMPORAL',
-  CAMBIO_TITULARIDAD: 'CAMBIO_TITULARIDAD'
+  CAMBIO_TITULARIDAD: 'CAMBIO_TITULARIDAD',
+  ACTUALIZACION_PERSONAS: 'ACTUALIZACION_PERSONAS'
 });
 
 // Registrar un evento de auditoría.
@@ -59,11 +60,16 @@ async function tipos() {
   return repo.tiposDeEvento();
 }
 
+async function usuarios() {
+  return repo.usuariosConEventos();
+}
+
 module.exports = {
   EVENTO,
   registrar,
   registrarSinFallar,
   ultimoEventoDe,
   consultar,
-  tipos
+  tipos,
+  usuarios
 };

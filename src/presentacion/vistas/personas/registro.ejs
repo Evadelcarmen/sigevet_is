@@ -1,0 +1,200 @@
+
+<%
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+
+  const fechaISO = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '')); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(v || ''); };
+  const d = (typeof datos !== 'undefined' && datos) ? datos : {};
+  const listaErrores = (typeof errores !== 'undefined' && errores) ? errores : [];
+  const mensajeError = typeof error !== 'undefined' ? error : null;
+
+  const contenido = `
+    ${mensajeError ? `
+      <div class="alert-banner error" role="alert">
+        <span>${h(mensajeError)}</span>
+      </div>
+    ` : ''}
+
+    ${listaErrores.length ? `
+      <div class="alert-banner error" role="alert">
+        <div>
+          <strong>Revise los siguientes campos:</strong>
+          <ul>
+            ${listaErrores.map(e => `<li>${h(e.msg)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    ` : ''}
+
+    <form id="form-registro-personas"
+          method="POST"
+          action="/personas/registro"
+          data-envio-unico>
+
+      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
+      <input type="hidden" name="tokenRevision" value="">
+      <input type="hidden" name="confirmarDuplicado" value="no">
+
+      <div class="registro-grid">
+      <section class="card-panel">
+        <h2 class="section-heading">Datos del propietario</h2>
+
+        <div class="form-group">
+          <label class="form-label" for="nombrecompleto">
+            Nombre completo *
+          </label>
+          <input class="form-control"
+                 type="text"
+                 id="nombrecompleto"
+                 name="nombrecompleto"
+                 maxlength="150"
+                 value="${h(d.nombrecompleto)}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="telefono">
+            Teléfono *
+          </label>
+          <input class="form-control"
+                 type="tel"
+                 id="telefono"
+                 name="telefono"
+                 maxlength="20"
+                 value="${h(d.telefono)}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="correo">
+            Correo electrónico *
+          </label>
+          <input class="form-control"
+                 type="email"
+                 id="correo"
+                 name="correo"
+                 maxlength="100"
+                 value="${h(d.correo)}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="domicilio">
+            Domicilio *
+          </label>
+          <textarea class="form-control"
+                    id="domicilio"
+                    name="domicilio"
+                    rows="2"
+                    maxlength="200"
+                    required>${h(d.domicilio)}</textarea>
+        </div>
+      </section>
+
+      <section class="card-panel">
+        <h2 class="section-heading">Datos del paciente</h2>
+
+        <div class="rejilla-paciente">
+        <div class="form-group">
+          <label class="form-label" for="nombre">
+            Nombre *
+          </label>
+          <input class="form-control"
+                 type="text"
+                 id="nombre"
+                 name="nombre"
+                 maxlength="50"
+                 value="${h(d.nombre)}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="especie">
+            Especie *
+          </label>
+          <input class="form-control"
+                 type="text"
+                 id="especie"
+                 name="especie"
+                 maxlength="50"
+                 value="${h(d.especie)}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fechaNacimiento">
+            Fecha de nacimiento
+          </label>
+          <input class="form-control"
+                 type="date"
+                 id="fechaNacimiento"
+                 name="fechaNacimiento" max="${new Date().toISOString().slice(0,10)}"
+                 value="${h(fechaISO(d.fechaNacimiento))}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="raza">
+            Raza
+          </label>
+          <input class="form-control"
+                 type="text"
+                 id="raza"
+                 name="raza"
+                 maxlength="50"
+                 value="${h(d.raza)}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="peso">
+            Peso (kg)
+          </label>
+          <input class="form-control"
+                 type="number"
+                 id="peso"
+                 name="peso"
+                 min="0.01"
+                 max="999.99"
+                 step="0.01"
+                 value="${h(d.peso)}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="sexo">
+            Sexo
+          </label>
+          <select class="form-control" id="sexo" name="sexo">
+            <option value="">Seleccione</option>
+            <option value="Macho" ${d.sexo === 'Macho' ? 'selected' : ''}>Macho</option>
+            <option value="Hembra" ${d.sexo === 'Hembra' ? 'selected' : ''}>Hembra</option>
+          </select>
+        </div>
+
+        </div>
+      </section>
+      </div>
+
+      <div id="resultados-duplicados" aria-live="polite"></div>
+
+      <div class="form-actions acciones-centradas">
+        <button type="submit" class="btn-primary">
+          Guardar propietario y paciente
+        </button>
+
+        <a class="btn-secondary" href="/panel">
+          Cancelar
+        </a>
+      </div>
+    </form>
+
+    <script src="/js/personas.js" defer></script>
+  `;
+
+  const titulo = 'Registro de propietario y paciente';
+%>
+
+<%- include('../parciales/pagina', { contenido, titulo }) %>

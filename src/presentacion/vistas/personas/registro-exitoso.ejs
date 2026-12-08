@@ -1,0 +1,67 @@
+
+<%
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+
+  const r = (typeof resultado !== 'undefined' && resultado)
+    ? resultado
+    : {};
+
+  const contenido = `
+    <section class="welcome">
+      <span class="eyebrow">GESTIÓN DE PERSONAS</span>
+      <h1>Registro completado</h1>
+      <p>El propietario y su mascota fueron registrados correctamente.</p>
+    </section>
+
+    <div class="alert-banner success" role="status">
+      <span>El registro se realizó correctamente.</span>
+    </div>
+
+    <section class="card-panel">
+      <h2 class="section-heading">Datos generados</h2>
+
+      <p><strong>ID de usuario:</strong> ${h(r.idUsuario)}</p>
+      <p><strong>ID de propietario:</strong> ${h(r.idPropietario)}</p>
+      <p><strong>ID de paciente:</strong> ${h(r.idPaciente)}</p>
+      <p><strong>ID de expediente:</strong> ${h(r.idExpediente)}</p>
+    </section>
+
+    <section class="card-panel">
+      <h2 class="section-heading">Contraseña temporal</h2>
+
+      <div class="alert-banner success" role="status">
+        <span>
+          <strong>${h(r.contrasenaTemporal)}</strong>
+        </span>
+      </div>
+
+      <p>
+        Entregue esta contraseña de forma segura al propietario.
+        Deberá cambiarla durante su primer inicio de sesión.
+      </p>
+    </section>
+
+    <div class="form-actions">
+      <a class="btn-primary" href="/personas/registro">
+        Registrar otro propietario
+      </a>
+    </div>
+  `;
+
+  const titulo = 'REGISTRO COMPLETADO';
+  const tituloPagina = 'REGISTRO COMPLETADO';
+  const rutaActiva = 'registro-personas';
+%>
+<%- include('../parciales/pagina', {
+  contenido,
+  titulo,
+  tituloPagina,
+  rutaActiva
+}) %>
+

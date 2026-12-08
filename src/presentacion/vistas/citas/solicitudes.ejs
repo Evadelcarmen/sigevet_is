@@ -1,74 +1,98 @@
-﻿<%
+<%
   const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
+  const lista = (n) => (typeof locals !== "undefined" && Array.isArray(locals[n])) ? locals[n] : [];
+  const listaCitas = lista('citas');
+  const aviso = (typeof locals !== "undefined" && locals.aviso) ? locals.aviso : null;
+  const error = (typeof locals !== "undefined" && locals.error) ? locals.error : null;
 
-  const listaCitas = (typeof citas !== "undefined" && Array.isArray(citas)) ? citas : [];
-
-  // Fechas en formato local DD/MM/AAAA (sin usar la hora del navegador).
-  const fmtFecha = (f) => {
-    const s = f instanceof Date ? f.toISOString().slice(0, 10) : String(f ?? '').slice(0, 10);
-    const [a, m, d] = s.split('-');
-    return (a && m && d) ? `${d}/${m}/${a}` : h(s);
-  };
-  const fmtHora = (t) => h(String(t ?? '').slice(0, 5));
-
-  const titulo = 'SOLICITUDES DE CITAS';
-  const tituloPagina = 'SOLICITUDES DE CITAS';
+  const titulo = 'BANDEJA DE SOLICITUDES DE CITA';
+  const tituloPagina = 'BANDEJA DE SOLICITUDES DE CITA';
   const rutaActiva = 'solicitudes';
 
   const contenido = `
     <div class="card-panel">
-      <h2 class="section-heading">Solicitudes pendientes</h2>
-      <p style="font-size: 13px; color: var(--sv-muted); margin-bottom: 18px;">
-        Confirme o rechace las solicitudes enviadas por los propietarios.
-      </p>
+      <h2 class="section-heading" style="margin-bottom: 20px;">Bandeja de solicitudes de cita</h2>
 
       <div style="overflow-x: auto;">
-        <table class="sv-table">
+        <table class="sv-table" style="width: 100%; border-collapse: collapse; text-align: left;">
           <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Hora</th>
-              <th>Mascota</th>
-              <th>Propietario</th>
-              <th>Servicio</th>
-              <th>Veterinario</th>
-              <th>Acciones</th>
+            <tr style="background-color: #0f172a; color: white; font-size: 12px; text-transform: uppercase;">
+              <th style="padding: 12px 16px; border-top-left-radius: 8px;">Propietario</th>
+              <th style="padding: 12px 16px;">Paciente</th>
+              <th style="padding: 12px 16px;">Servicio</th>
+              <th style="padding: 12px 16px;">Veterinario</th>
+              <th style="padding: 12px 16px;">Fecha y Hora</th>
+              <th style="padding: 12px 16px;">Estado</th>
+              <th style="padding: 12px 16px; text-align: center; border-top-right-radius: 8px;">Decisión</th>
             </tr>
           </thead>
           <tbody>
             ${listaCitas.length === 0
-              ? '<tr><td colspan="7">No hay solicitudes pendientes.</td></tr>'
-              : listaCitas.map(c => `
-                <tr>
-                  <td>${fmtFecha(c.Fecha)}</td>
-                  <td>${fmtHora(c.Hora)}</td>
-                  <td>${h(c.paciente ?? c.nombrePaciente ?? '')}</td>
-                  <td>${h(c.propietario ?? c.nombrePropietario ?? '')}</td>
-                  <td>${h(c.servicio ?? c.nombreServicio ?? '')}</td>
-                  <td>${h(c.medico ?? c.veterinario ?? '')}</td>
-                  <td>
-                    <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
-                      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
-                      <input type="hidden" name="volver" value="/citas/solicitudes">
-                      <input type="hidden" name="nuevoEstado" value="Confirmada">
-                      <button type="submit" class="btn-primary">Confirmar</button>
-                    </form>
-                    <form method="post" action="/citas/${h(c.idCita)}/estado" style="display:inline;">
-                      <input type="hidden" name="_csrf" value="${h(csrfToken)}">
-                      <input type="hidden" name="volver" value="/citas/solicitudes">
-                      <input type="hidden" name="nuevoEstado" value="Cancelada">
-                      <input class="form-control" type="text" name="motivo" placeholder="Motivo del rechazo" required maxlength="250" style="display:inline-block; width:180px;">
-                      <button type="submit" class="btn-primary">Rechazar</button>
-                    </form>
-                  </td>
-                </tr>
-              `).join('')}
+              ? '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">No hay solicitudes pendientes.</td></tr>'
+              : listaCitas.map(c => {
+                // Formatear la fecha de AAAA-MM-DD a DD/MM
+                const fechaParts = (c.Fecha || '').split('-');
+                const fechaFormateada = fechaParts.length === 3 ? `${fechaParts[2]}/${fechaParts[1]}` : c.Fecha;
+                const hora = String(c.Hora ?? '').slice(0, 5);
+                
+                let html = '<tr style="border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155;">';
+                html += '<td style="padding: 16px;">' + h(c.propietario ?? '') + '</td>';
+                html += '<td style="padding: 16px;">' + h(c.paciente ?? '') + '</td>';
+                html += '<td style="padding: 16px;">' + h(c.servicio ?? '') + '</td>';
+                html += '<td style="padding: 16px;">' + h(c.medico ?? '') + '</td>';
+                html += '<td style="padding: 16px;">' + h(fechaFormateada) + ' - ' + h(hora) + '</td>';
+                
+                // Badge de estado "Solicitada" (Verde con borde)
+                html += '<td style="padding: 16px;"><span style="padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: #166534; border: 1px solid #166534; background-color: white;">' + h(c.Estado) + '</span></td>';
+                
+                html += '<td style="padding: 16px; display: flex; gap: 8px; justify-content: center;">';
+
+                // Botón Confirmar (Verde sólido)
+                html += '<form method="post" action="/citas/' + h(c.idCita) + '/estado" style="display:inline;">';
+                html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
+                html += '<input type="hidden" name="volver" value="/citas/solicitudes">';
+                html += '<input type="hidden" name="nuevoEstado" value="Confirmada">';
+                html += '<button type="submit" style="background: #166534; color: white; border: none; padding: 8px 24px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold;">Confirmar</button>';
+                html += '</form>';
+
+                // Botón Rechazar (Blanco con borde rojo)
+                html += '<form method="post" action="/citas/' + h(c.idCita) + '/estado" style="display:inline;" class="form-rechazo">';
+                html += '<input type="hidden" name="_csrf" value="' + h(csrfToken) + '">';
+                html += '<input type="hidden" name="volver" value="/citas/solicitudes">';
+                html += '<input type="hidden" name="nuevoEstado" value="Cancelada">'; 
+                html += '<input type="hidden" name="motivo" value="Rechazada desde bandeja">'; // Este valor será reemplazado por JS
+                html += '<button type="submit" style="background: white; color: #991b1b; border: 1px solid #991b1b; padding: 8px 24px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold;">Rechazar</button>';
+                html += '</form>';
+
+                html += '</td></tr>';
+                return html;
+              }).join('')}
           </tbody>
         </table>
       </div>
+
+      <!-- Campo de Motivo del Rechazo -->
+      <div style="margin-top: 24px;">
+        <label class="form-label" for="motivoRechazo" style="font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 8px; display: block;">Motivo u observación del rechazo (si aplica)</label>
+        <input class="form-control" id="motivoRechazo" type="text" placeholder="El horario solicitado ya no se encuentra disponible" style="width: 100%; max-width: 600px; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; border-left: 4px solid #0ea5e9;">
+      </div>
+
+      <!-- Banners de Alerta (Éxito / Error) -->
+      ${aviso ? `
+        <div style="margin-top: 32px; background-color: #166534; color: white; padding: 12px 16px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 14px;">
+          <span>Aviso: ${h(aviso)}</span>
+          <span style="font-size: 18px;">🔔</span>
+        </div>` : ''}
+      ${error ? `
+        <div style="margin-top: 8px; background-color: #991b1b; color: white; padding: 12px 16px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 14px;">
+          <span>Aviso: ${h(error)}</span>
+          <span style="font-size: 18px;">🔔</span>
+        </div>` : ''}
     </div>
+
+    <script src="/js/solicitudes.js" defer></script>
   `;
 %>
 <%- include('../parciales/pagina', { contenido, titulo, tituloPagina, rutaActiva }) %>

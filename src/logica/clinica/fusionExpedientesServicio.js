@@ -2,6 +2,7 @@
 'use strict';
 
 const fusionRepo = require('../../datos/repositorios/fusionExpedientesRepositorio');
+const { ROLES } = require('../../config/roles');
 
 function crearError(mensaje, status = 400) {
   const error = new Error(mensaje);
@@ -26,6 +27,7 @@ function validarIdentificador(valor, nombreCampo) {
  * UI-15: consultar el expediente clínico de un paciente
  * y recuperar todas sus consultas anteriores.
  *
+ * Solo permite el acceso al Médico veterinario.
  * Comprueba que el paciente pertenezca al propietario indicado.
  * No modifica ni elimina información clínica.
  */
@@ -34,6 +36,13 @@ async function consultarExpediente(datos, actor) {
     throw crearError(
       'Se requiere una sesión válida para consultar el expediente.',
       401
+    );
+  }
+
+  if (actor.rol !== ROLES.MEDICO) {
+    throw crearError(
+      'No tienes autorización para consultar este expediente.',
+      403
     );
   }
 
@@ -47,7 +56,7 @@ async function consultarExpediente(datos, actor) {
     'del propietario'
   );
 
-  // Buscar el expediente del paciente.
+  // Buscar el expediente y comprobar la relación con el propietario.
   const expediente = await fusionRepo.buscarExpedienteDePaciente({
     idPaciente,
     idPropietario
@@ -72,7 +81,6 @@ async function consultarExpediente(datos, actor) {
     idExpediente: expediente.idExpediente
   });
 
-  // Incorporar el historial al resultado del expediente.
   return {
     ...expediente,
     consultas
