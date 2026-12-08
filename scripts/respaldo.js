@@ -46,6 +46,13 @@ async function respaldar() {
     '--default-character-set=utf8mb4', bd.database,
   ];
 
+  // El mysqldump 8 consulta una tabla que MariaDB no tiene (COLUMN_STATISTICS) y falla.
+  // Solo ese programa entiende la opcion que lo evita; mariadb-dump no la necesita.
+  const ayuda = spawnSync(programa, ['--help'], { encoding: 'utf8' });
+  if (/column-statistics/.test(`${ayuda.stdout || ''}`)) {
+    args.unshift('--column-statistics=0');
+  }
+
   const dump = spawn(programa, args, {
     env: { ...process.env, MYSQL_PWD: bd.password },
     stdio: ['ignore', 'pipe', 'pipe'],
